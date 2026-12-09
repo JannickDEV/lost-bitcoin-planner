@@ -1,0 +1,32 @@
+[package]
+name = "lost_bitcoin_planner"
+version = "0.1.0"
+edition = "2021"
+description = "Spoiler-safe optimal factory planner for Lost Bitcoin (Scrap Fortune)"
+license = "MIT"
+repository = "https://github.com/JannickDEV/lost-bitcoin-planner"
+readme = "README.md"
+keywords = ["lost-bitcoin", "factory", "planner", "simulation"]
+publish = false
+
+[lib]
+name = "planner"
+path = "src/lib.rs"
+
+[[bin]]
+name = "lost_bitcoin_planner"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+clap = { version = "4", features = ["derive"] }
+anyhow = "1"
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"] }
+
+[profile.release]
+opt-level = 3
+debug = false
+
+[profile.dev]
+opt-level = 1

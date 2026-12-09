@@ -1,0 +1,45 @@
+name: Bug report
+description: Something doesn't work, or the numbers don't match the game
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report! Please keep spoilers (names of late-game content) out of the title.
+  - type: input
+    id: version
+    attributes:
+      label: Planner version
+      description: Shown in the bottom-right corner of the window.
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where did it happen?
+      options: [GUI, Command line]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: numbers
+    attributes:
+      label: Planner vs. game numbers
+      description: For accuracy reports, the coins/min the planner shows and the coins/min the game shows.
+  - type: textarea
+    id: save
+    attributes:
+      label: Save file
+      description: Attach your `save.json` (zip it first) if you can. It lets us reproduce the exact factory.
+  - type: textarea
+    id: output
+    attributes:
+      label: Error message or terminal output
+      render: text

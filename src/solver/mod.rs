@@ -1,0 +1,326 @@
+//! Solver: rate model, plan enumeration, spatial layout, validation and evaluation.
+//!
+//! Pipeline: `plan::enumerate` ranks analytic candidates -> `layout::layout` places them ->
+//! `validate::check` proves the rules -> `validate::evaluate` measures them in the exact sim ->
+//! the best measured candidate wins; `explain` documents why.
+
+pub mod deck;
+pub mod explain;
+pub mod layout;
+pub mod plan;
+pub mod validate;
+
+use crate::data::GameData;
+use crate::progression::{PlayerState, Progression, Visibility};
+use crate::sim::RawMix;
+use deck::Deck;
+use layout::Blueprint;
+use plan::{Constraints, Ctx, Objective, Plan};
+use serde::Serialize;
+use validate::{Eval, SimParams};
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Options {
+    pub constraints: Constraints,
+    pub sim: SimParams,
+    /// How many analytic candidates are laid out and simulated.
+    pub candidates: usize,
+    pub mix: RawMix,
+    pub filter_hit: f64,
+    /// Compute payback of the visible next upgrades.
+    pub upgrade_roi: bool,
+    /// Also consider "Available to Unlock" upgrades (spoiler toggle).
+    pub show_available: bool,
+    pub layout_attempts: usize,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Options {
+            constraints: Constraints::default(),
+            sim: SimParams::default(),
+            candidates: 6,
+            mix: RawMix::default(),
+            filter_hit: 1.0,
+            upgrade_roi: true,
+            show_available: true,
+            layout_attempts: 6,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct UpgradeRoi {
+    pub id: String,
+    pub name: String,
+    pub cost: f64,
+    pub gain_per_second: f64,
+    pub payback_seconds: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Candidate {
+    pub label: String,
+    pub analytic_income: f64,
+    pub sim_income: Option<f64>,
+    pub sim_scrap: Option<f64>,
+    pub cost: f64,
+    pub note: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Solution {
+    pub objective: Objective,
+    pub plan: Plan,
+    pub blueprint: Blueprint,
+    pub eval: Eval,
+    pub cost: f64,
+    pub budget: Option<f64>,
+    pub violations: Vec<String>,
+    pub explanation: Vec<String>,
+    pub candidates: Vec<Candidate>,
+    pub upgrades: Vec<UpgradeRoi>,
+    pub drones_total: i32,
+    pub drone_rate: f64,
+    pub drone_rate_measured: bool,
+}
+
+/// Score of a measured candidate (higher is better).
+fn measured_key(obj: Objective, e: &Eval, cost: f64) -> (f64, f64) {
+    match obj {
+        Objective::Coins => (round4(e.income), -cost),
+        Objective::Scrap => (round4(e.scrap), round4(e.income)),
+        Objective::Roi => (round4(e.income / cost.max(1.0) * 3600.0), round4(e.income)),
+    }
+}
+
+fn round4(x: f64) -> f64 {
+    (x * 1e4).round() / 1e4
+}
+
+pub fn deck_for(data: &GameData, prog: &Progression, st: &PlayerState) -> Deck {
+    let stats = prog.stats(st);
+    Deck::new(data, prog.open_zones(&stats), st.deck_north_first)
+}
+
+pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solution, String> {
+    let prog = Progression::new(data);
+    let stats = prog.stats(st);
+    if !prog.has_factory(&stats) {
+        return Err("the factory is not unlocked yet".into());
+    }
+    let settings = prog.factory_settings(&stats);
+    let mut ctx = Ctx::new(data, &prog, st);
+    ctx.rates.mix = opt.mix;
+    ctx.rates.filter_hit = opt.filter_hit;
+    let deck = Deck::new(data, ctx.rates.open_zones, st.deck_north_first);
+    let cons = &opt.constraints;
+    let plans = plan::enumerate(&ctx, cons);
+    if plans.is_empty() {
+        return Err("no plan satisfies the constraints (budget / machine count)".into());
+    }
+    let mut best: Option<(Plan, Blueprint, Eval, f64)> = None;
+    let mut cands = Vec::new();
+    let mut tried = 0;
+    let mut seen = std::collections::HashSet::new();
+    for p in plans.iter() {
+        if tried >= opt.candidates.max(1) {
+            break;
+        }
+        if !seen.insert(p.label.clone()) {
+            continue;
+        }
+        tried += 1;
+        let mut p = p.clone();
+        let mut note = String::new();
+        let mut result = None;
+        // refine machine counts until the simulation shows no capacity shortfall
+        for _round in 0..4 {
+            let bp = match layout::layout(data, &deck, &p, opt.layout_attempts) {
+                Ok(b) => b,
+                Err(e) => {
+                    note = format!("layout failed: {e}");
+                    break;
+                }
+            };
+            let cost = bp.cost(data, st.price_percent, true);
+            if let Some(b) = cons.budget {
+                if cost > b + 1e-6 {
+                    note = "over budget after layout".into();
+                    break;
+                }
+            }
+            let ev = match validate::evaluate(data, &deck, settings, &ctx.rates, &bp, opt.sim) {
+                Ok(e) => e,
+                Err(e) => {
+                    note = format!("simulation failed: {e}");
+                    break;
+                }
+            };
+            let bump = explain::saturated_stage(&p, &bp, &ev);
+            result = Some((bp, ev, cost));
+            match bump {
+                Some((g, l, s)) if cons.max_machines.map(|m| p.machines < m).unwrap_or(true) => {
+                    p.groups[g].lines[l].stages[s].count += 1;
+                    p.machines += 1;
+                    let n = p.groups[g].lines[l].stages[s].count as f64;
+                    let st = &mut p.groups[g].lines[l].stages[s];
+                    st.util = st.in_rate * st.cycle / n;
+                    note = "machine count refined by simulation".into();
+                    // keep the previous result if the refinement cannot be laid out
+                }
+                _ => break,
+            }
+        }
+        match result {
+            Some((bp, ev, cost)) => {
+                cands.push(Candidate {
+                    label: p.label.clone(),
+                    analytic_income: p.income,
+                    sim_income: Some(ev.income),
+                    sim_scrap: Some(ev.scrap),
+                    cost,
+                    note,
+                });
+                let better = match &best {
+                    None => true,
+                    Some((_, _, be, bc)) => {
+                        measured_key(cons.objective, &ev, cost)
+                            > measured_key(cons.objective, be, *bc)
+                    }
+                };
+                if better {
+                    best = Some((p, bp, ev, cost));
+                }
+            }
+            None => cands.push(Candidate {
+                label: p.label.clone(),
+                analytic_income: p.income,
+                sim_income: None,
+                sim_scrap: None,
+                cost: p.cost,
+                note,
+            }),
+        }
+    }
+    let (plan, bp, eval, cost) = best.ok_or_else(|| {
+        format!(
+            "no candidate could be laid out: {}",
+            cands
+                .iter()
+                .map(|c| c.note.clone())
+                .collect::<Vec<_>>()
+                .join("; ")
+        )
+    })?;
+    let violations = validate::check(
+        data,
+        &deck,
+        settings,
+        &ctx.rates,
+        &bp,
+        ctx.rates.max_cranes.max(cons.fixed_cranes.len()),
+    );
+    let upgrades = if opt.upgrade_roi {
+        upgrade_roi(data, st, opt, plan.income)
+    } else {
+        vec![]
+    };
+    let explanation =
+        explain::explain(data, &ctx, &plan, &bp, &eval, cost, cons, &cands, &upgrades);
+    Ok(Solution {
+        objective: cons.objective,
+        plan,
+        blueprint: bp,
+        eval,
+        cost,
+        budget: cons.budget,
+        violations,
+        explanation,
+        candidates: cands,
+        upgrades,
+        drones_total: ctx.rates.drones.total,
+        drone_rate: ctx.rates.drones.per_drone,
+        drone_rate_measured: ctx.rates.drones.measured,
+    })
+}
+
+/// Payback of each *visible* next upgrade level (owned and not maxed, or available to unlock):
+/// analytic income of the best plan with that level, versus now.
+pub fn upgrade_roi(
+    data: &GameData,
+    st: &PlayerState,
+    opt: &Options,
+    base_income: f64,
+) -> Vec<UpgradeRoi> {
+    let prog = Progression::new(data);
+    let mut out = Vec::new();
+    let mut cons = opt.constraints.clone();
+    cons.budget = None;
+    for i in prog.visible_upgrades(st, opt.show_available) {
+        let u = &data.upgrades[i];
+        let vis = prog.visibility(st, i);
+        if !matches!(vis, Visibility::Owned | Visibility::Available) {
+            continue;
+        }
+        let cost = match prog.next_cost(st, i) {
+            Some(c) if c > 0.0 => c,
+            _ => continue,
+        };
+        let lvl = prog.level(st, &u.id);
+        if lvl >= u.max_level {
+            continue;
+        }
+        let mut s2 = st.clone();
+        if prog.set_level(&mut s2, &u.id, lvl + 1).is_err() {
+            continue;
+        }
+        let stats2 = prog.stats(&s2);
+        if !prog.has_factory(&stats2) {
+            continue;
+        }
+        let mut ctx = Ctx::new(data, &prog, &s2);
+        ctx.rates.mix = opt.mix;
+        ctx.rates.filter_hit = opt.filter_hit;
+        let plans = plan::enumerate(&ctx, &cons);
+        let inc = plans.first().map(|p| p.income).unwrap_or(0.0);
+        let gain = inc - base_income;
+        if gain > 1e-6 {
+            out.push(UpgradeRoi {
+                id: u.id.clone(),
+                name: u.name.clone(),
+                cost,
+                gain_per_second: gain,
+                payback_seconds: cost / gain,
+            });
+        }
+    }
+    out.sort_by(|a, b| a.payback_seconds.partial_cmp(&b.payback_seconds).unwrap());
+    out
+}
+
+/// Analyse an existing layout (e.g. imported from the save) in the exact simulation.
+pub fn analyze_blueprint(
+    data: &GameData,
+    st: &PlayerState,
+    bp: &Blueprint,
+    opt: &Options,
+) -> Result<(Eval, Vec<String>), String> {
+    let prog = Progression::new(data);
+    let stats = prog.stats(st);
+    let settings = prog.factory_settings(&stats);
+    let mut ctx = Ctx::new(data, &prog, st);
+    ctx.rates.mix = opt.mix;
+    ctx.rates.filter_hit = opt.filter_hit;
+    let deck = Deck::new(data, ctx.rates.open_zones, st.deck_north_first);
+    let ev = validate::evaluate(data, &deck, settings, &ctx.rates, bp, opt.sim)?;
+    let v = validate::check(
+        data,
+        &deck,
+        settings,
+        &ctx.rates,
+        bp,
+        ctx.rates.max_cranes.max(1),
+    );
+    Ok((ev, v))
+}

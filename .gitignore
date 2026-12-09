@@ -1,0 +1,10 @@
+/target
+/dist
+# raw game dumps and private extraction notes are never published
+/data/raw/
+/extractor/notes/
+/EXTRACTION_NOTES.md
+# local outputs
+factory_blueprint.json
+my_progress.json
+*.log

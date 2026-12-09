@@ -1,0 +1,459 @@
+//! Integration tests: spoiler filtering, exact upgrade/stat math, solver validity.
+
+use planner::data::{stat, GameData, Kind};
+use planner::progression::{PlayerState, Progression, Visibility};
+use planner::solver::plan::Objective;
+use planner::solver::{self, Options};
+use std::collections::HashSet;
+
+fn data() -> GameData {
+    GameData::load_embedded().unwrap()
+}
+
+fn state(d: &GameData, levels: &[(&str, i32)]) -> PlayerState {
+    let p = Progression::new(d);
+    let mut st = PlayerState::default();
+    for &(id, l) in levels {
+        p.set_level(&mut st, id, l)
+            .unwrap_or_else(|e| panic!("{id}: {e}"));
+    }
+    st
+}
+
+fn early(d: &GameData) -> PlayerState {
+    state(d, &[("factory", 1)])
+}
+
+fn mid(d: &GameData) -> PlayerState {
+    state(
+        d,
+        &[
+            ("factory", 1),
+            ("fab_logistics", 1),
+            ("fab_smelter", 1),
+            ("fab_mill", 1),
+            ("fab_former", 1),
+            ("fab_extruder", 1),
+            ("crane_speed", 3),
+            ("deck_zone", 2),
+            ("crane_count", 1),
+            ("fab_belt_speed", 1),
+        ],
+    )
+}
+
+fn late(d: &GameData) -> PlayerState {
+    let mut st = state(
+        d,
+        &[
+            ("factory", 1),
+            ("fab_logistics", 1),
+            ("fab_smelter", 1),
+            ("fab_mill", 1),
+            ("fab_former", 1),
+            ("fab_extruder", 1),
+            ("crane_speed", 5),
+            ("deck_zone", 4),
+            ("crane_count", 3),
+            ("crane_filter", 1),
+            ("fab_belt_speed", 3),
+            ("robots", 4),
+            ("factory_drones", 1),
+        ],
+    );
+    st.drone_rate_measured = Some(0.2);
+    st
+}
+
+fn quick_opts(obj: Objective) -> Options {
+    let mut o = Options::default();
+    o.constraints.objective = obj;
+    o.sim.warmup = 120.0;
+    o.sim.measure = 300.0;
+    o.candidates = 3;
+    o.upgrade_roi = true;
+    o
+}
+
+// ------------------------------------------------------------------------------ spoilers
+
+/// Names of everything the spoiler filter must hide for `st`.
+fn hidden_names(d: &GameData, st: &PlayerState, show_available: bool) -> Vec<String> {
+    let p = Progression::new(d);
+    let vis = p.visible_ids(st, show_available);
+    let mut v = Vec::new();
+    for u in &d.upgrades {
+        if !vis.contains(&u.id) {
+            v.push(u.name.clone());
+        }
+    }
+    for b in &d.buildings {
+        if !vis.contains(&b.id) {
+            v.push(b.name.clone());
+        }
+    }
+    let visible_names: HashSet<String> = d
+        .upgrades
+        .iter()
+        .filter(|u| vis.contains(&u.id))
+        .map(|u| u.name.clone())
+        .chain(
+            d.buildings
+                .iter()
+                .filter(|b| vis.contains(&b.id))
+                .map(|b| b.name.clone()),
+        )
+        .collect();
+    // a hidden entity that shares its display name with a visible one is not a leak
+    v.retain(|n| n.len() > 3 && !visible_names.contains(n));
+    v
+}
+
+#[test]
+fn visible_upgrades_are_owned_or_next_step_only() {
+    let d = data();
+    let p = Progression::new(&d);
+    for st in [PlayerState::default(), early(&d), mid(&d), late(&d)] {
+        for i in p.visible_upgrades(&st, true) {
+            let vis = p.visibility(&st, i);
+            assert!(matches!(vis, Visibility::Owned | Visibility::Available));
+            if vis == Visibility::Available {
+                assert!(
+                    p.is_unlocked(&st, i),
+                    "available upgrade {} has unmet prerequisites",
+                    d.upgrades[i].id
+                );
+            }
+        }
+        for i in p.visible_upgrades(&st, false) {
+            assert_eq!(p.visibility(&st, i), Visibility::Owned);
+        }
+        // everything else is hidden
+        let vis: HashSet<usize> = p.visible_upgrades(&st, true).into_iter().collect();
+        for i in 0..d.upgrades.len() {
+            if !vis.contains(&i) {
+                assert_eq!(p.visibility(&st, i), Visibility::Hidden);
+            }
+        }
+    }
+}
+
+#[test]
+fn prerequisites_cannot_be_violated() {
+    let d = data();
+    let p = Progression::new(&d);
+    let mut st = PlayerState::default();
+    // buying something whose prerequisite is missing is refused
+    assert!(p.set_level(&mut st, "fab_mill", 1).is_err());
+    assert!(p.set_level(&mut st, "crane_filter", 1).is_err());
+    // removing a prerequisite cascades
+    let mut st = mid(&d);
+    p.set_level(&mut st, "fab_smelter", 0).unwrap();
+    assert_eq!(p.level(&st, "fab_mill"), 0);
+    assert!(p.validate(&st).is_empty());
+}
+
+#[test]
+fn solver_output_never_mentions_locked_things() {
+    let d = data();
+    for st in [early(&d), mid(&d), late(&d)] {
+        let p = Progression::new(&d);
+        let stats = p.stats(&st);
+        let usable = p.usable_buildings(&st, &stats);
+        let sol = solver::solve(&d, &st, &quick_opts(Objective::Coins)).unwrap();
+        for it in &sol.blueprint.items {
+            assert!(
+                usable.contains(&it.def),
+                "layout uses locked building {}",
+                it.def
+            );
+        }
+        let visible: HashSet<String> = p.visible_ids(&st, true);
+        for u in &sol.upgrades {
+            assert!(visible.contains(&u.id), "ROI lists hidden upgrade {}", u.id);
+        }
+        let mut text = sol.explanation.join("\n");
+        text.push_str(&planner::report::json(&d, &sol));
+        let deck = solver::deck_for(&d, &p, &st);
+        text.push_str(&planner::report::ascii(&d, &deck, &sol.blueprint));
+        for name in hidden_names(&d, &st, true) {
+            assert!(!text.contains(&name), "output leaks hidden name '{name}'");
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------ math
+
+fn costs(d: &GameData, id: &str, pct: i32) -> Vec<f64> {
+    let p = Progression::new(d);
+    let u = d.upgrades.iter().find(|u| u.id == id).unwrap();
+    let mut st = state(
+        d,
+        &[
+            ("factory", 1),
+            ("crane_speed", 1),
+            ("deck_zone", 1),
+            ("crane_count", 0),
+        ],
+    );
+    st.levels.retain(|k, _| k != id);
+    st.price_percent = pct;
+    let idx = d.upgrade_index()[id];
+    let mut v = Vec::new();
+    for l in 0..u.max_level {
+        if l > 0 {
+            st.levels.insert(id.to_string(), l);
+        } else {
+            st.levels.remove(id);
+        }
+        v.push(p.next_cost(&st, idx).unwrap());
+    }
+    v
+}
+
+#[test]
+fn upgrade_costs_match_game() {
+    let d = data();
+    assert_eq!(
+        costs(&d, "deck_zone", 100),
+        vec![
+            10000.0, 13000.0, 16900.0, 22000.0, 28600.0, 37100.0, 48300.0, 62700.0, 81600.0,
+            106000.0, 138000.0, 179000.0
+        ]
+    );
+    assert_eq!(
+        costs(&d, "crane_count", 100),
+        vec![8000.0, 13600.0, 23100.0, 39300.0, 66800.0]
+    );
+    assert_eq!(
+        costs(&d, "fab_belt_speed", 100),
+        vec![4000.0, 6000.0, 9000.0, 13500.0, 20200.0]
+    );
+    // difficulty price level: Priced = RoundPrice(pct * p / 100)
+    assert_eq!(costs(&d, "crane_count", 150)[0], 12000.0);
+    assert_eq!(costs(&d, "crane_count", 150)[1], 20400.0);
+}
+
+#[test]
+fn stats_match_game() {
+    let d = data();
+    let p = Progression::new(&d);
+    let expect = [7.5f32, 6.6666665, 6.0, 5.4545455, 5.0, 4.6153846];
+    for (l, e) in expect.iter().enumerate() {
+        let st = state(&d, &[("factory", 1), ("crane_speed", l as i32)]);
+        let s = p.stats(&st)[stat::CRANE_SECONDS];
+        assert!((s - e).abs() < 1e-5, "crane_speed {l}: {s} vs {e}");
+    }
+    for l in 0..=5 {
+        let mut lv = vec![("factory", 1), ("fab_logistics", 1)];
+        lv.push(("fab_belt_speed", l));
+        let st = state(&d, &lv);
+        let s = p.stats(&st)[stat::BELT_SPEED];
+        assert!((s - 1.5 * (1.0 + 0.2 * l as f32)).abs() < 1e-5);
+    }
+    // multiplicative stacking order: (base + add) * (1 + pct) * mul
+    let st = state(&d, &[("furnace_efficiency", 3)]);
+    assert!((p.stats(&st)[stat::FURNACE_EFFICIENCY] - 1.45).abs() < 1e-6);
+    let mut st = state(&d, &[("factory", 1), ("crane_speed", 1)]);
+    assert!(p.set_level(&mut st, "crane_count", 2).is_err()); // needs deck_zone first
+    assert_eq!(p.max_cranes(&p.stats(&st)), 1);
+}
+
+#[test]
+fn sale_value_uses_cents_of_efficiency_times_value() {
+    let d = data();
+    let p = Progression::new(&d);
+    let st = state(&d, &[("factory", 1), ("furnace_efficiency", 1)]);
+    let ctx = planner::solver::plan::Ctx::new(&d, &p, &st);
+    assert_eq!(ctx.rates.sale(30.0), 34.5);
+    assert_eq!(ctx.rates.sale(45.0), 51.75);
+}
+
+// ------------------------------------------------------------------------------ solver
+
+fn assert_valid(d: &GameData, st: &PlayerState, obj: Objective) -> solver::Solution {
+    let sol = solver::solve(d, st, &quick_opts(obj)).unwrap();
+    assert!(
+        sol.violations.is_empty(),
+        "violations: {:?}",
+        sol.violations
+    );
+    // no overlapping cells
+    let mut seen = HashSet::new();
+    for it in &sol.blueprint.items {
+        let b = d.building(&it.def).unwrap();
+        let (fx, fz) = if it.rot & 1 == 1 {
+            (b.size_z, b.size_x)
+        } else {
+            (b.size_x, b.size_z)
+        };
+        for z in it.z..it.z + fz {
+            for x in it.x..it.x + fx {
+                assert!(seen.insert((x, z)), "overlap at ({x},{z})");
+            }
+        }
+    }
+    // nothing refused / no crane backlog: the layout delivers what the plan promises
+    let refused: f64 = sol.eval.items.iter().map(|i| i.refused).sum();
+    assert!(refused < 1e-9, "a machine refused cargo");
+    // Drones hand over at the crane's own exit cell, so a crane may wait a few frames for its
+    // first belt cell (also in the game); that may not cost throughput beyond the 3 % below.
+    assert!(
+        sol.eval.max_crane_blocked < 0.10,
+        "crane blocked {}",
+        sol.eval.max_crane_blocked
+    );
+    let rel = (sol.eval.scrap - sol.plan.scrap_rate).abs() / sol.plan.scrap_rate;
+    assert!(
+        rel < 0.03,
+        "sim scrap {} vs plan {}",
+        sol.eval.scrap,
+        sol.plan.scrap_rate
+    );
+    let rel = (sol.eval.income - sol.plan.income).abs() / sol.plan.income;
+    assert!(
+        rel < 0.05,
+        "sim income {} vs plan {}",
+        sol.eval.income,
+        sol.plan.income
+    );
+    sol
+}
+
+#[test]
+fn early_game_layout_is_valid() {
+    let d = data();
+    let sol = assert_valid(&d, &early(&d), Objective::Coins);
+    assert_eq!(sol.blueprint.count("crane"), 1);
+}
+
+#[test]
+fn mid_game_sorted_layout_is_valid() {
+    let d = data();
+    let sol = assert_valid(&d, &mid(&d), Objective::Coins);
+    assert!(
+        sol.blueprint.items.iter().any(|i| i.kind == Kind::Sorter),
+        "mixed trunk needs a sorter"
+    );
+    assert!(sol.blueprint.count("mill") >= 1);
+}
+
+#[test]
+fn late_game_with_filters_and_drones_is_valid() {
+    let d = data();
+    let st = late(&d);
+    let sol = assert_valid(&d, &st, Objective::Coins);
+    let drones: i32 = sol.plan.cranes.iter().map(|c| c.drones).sum();
+    assert_eq!(drones, 4);
+    assert!(sol.eval.drone_loads > 0.0);
+    // scrap objective never delivers less than the coins objective
+    let s2 = assert_valid(&d, &st, Objective::Scrap);
+    assert!(s2.eval.scrap + 1e-6 >= sol.eval.scrap * 0.99);
+}
+
+#[test]
+fn budget_is_respected() {
+    let d = data();
+    let st = mid(&d);
+    let mut o = quick_opts(Objective::Roi);
+    o.constraints.budget = Some(30000.0);
+    let sol = solver::solve(&d, &st, &o).unwrap();
+    assert!(sol.cost <= 30000.0);
+    assert!(sol.violations.is_empty());
+}
+
+#[test]
+fn simulation_matches_machine_math() {
+    // one crane straight into one shredder and a seller: throughput = 1 / crane period
+    let d = data();
+    let st = early(&d);
+    let sol = assert_valid(&d, &st, Objective::Coins);
+    let period = 7.5;
+    assert!(
+        (sol.eval.crane_loads - 1.0 / period).abs() < 0.01,
+        "{}",
+        sol.eval.crane_loads
+    );
+}
+
+#[test]
+fn hiding_available_hides_them_everywhere() {
+    let d = data();
+    let st = mid(&d);
+    let p = Progression::new(&d);
+    let mut o = quick_opts(Objective::Coins);
+    o.show_available = false;
+    let sol = solver::solve(&d, &st, &o).unwrap();
+    for u in &sol.upgrades {
+        assert!(
+            p.level(&st, &u.id) > 0,
+            "available upgrade {} listed while hidden",
+            u.id
+        );
+    }
+    let text = sol.explanation.join("\n");
+    for i in p.visible_upgrades(&st, true) {
+        if p.visibility(&st, i) == Visibility::Available {
+            assert!(
+                !text.contains(&d.upgrades[i].name),
+                "explanation names a hidden next-step upgrade"
+            );
+        }
+    }
+}
+
+#[test]
+fn imported_drone_history_is_replayed() {
+    // The game's forecast replays each crane's last drone loads at its measured rate.
+    use planner::sim::drones::DroneLog;
+    let d = data();
+    let st = late(&d);
+    let sol = solver::solve(&d, &st, &quick_opts(Objective::Coins)).unwrap();
+    let with_log = |group: i32| {
+        let mut bp = sol.blueprint.clone();
+        let mut total = 0.0;
+        for it in bp.items.iter_mut().filter(|i| i.kind == Kind::Crane) {
+            let n = it.setting >> 8;
+            if n > 0 {
+                it.drone_log = Some(DroneLog {
+                    rate: 0.05 * n as f64,
+                    assigned: n,
+                    groups: vec![group; 32],
+                    next: 0,
+                });
+                total += 0.05 * n as f64;
+            }
+        }
+        let (ev, _) =
+            solver::analyze_blueprint(&d, &st, &bp, &quick_opts(Objective::Coins)).unwrap();
+        (ev, total)
+    };
+    let (metal, total) = with_log(0);
+    assert!(total > 0.0);
+    assert!(
+        (metal.drone_loads - total).abs() / total < 0.03,
+        "drone loads {} vs measured {}",
+        metal.drone_loads,
+        total
+    );
+    // raw rest scrap is worth less than processed metal
+    let (rest, _) = with_log(3);
+    assert!(
+        metal.income > rest.income,
+        "{} vs {}",
+        metal.income,
+        rest.income
+    );
+}
+
+#[test]
+fn metal_rich_drone_mix_is_planned_and_simulated() {
+    let d = data();
+    let mut st = mid(&d);
+    st.levels.insert("robots".into(), 4);
+    st.levels.insert("factory_drones".into(), 1);
+    st.drone_rate_measured = Some(0.1);
+    st.drone_mix = Some([30.0, 1.0, 1.0]);
+    let sol = assert_valid(&d, &st, Objective::Coins);
+    assert!(sol.eval.drone_loads > 0.0);
+}

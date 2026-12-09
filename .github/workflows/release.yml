@@ -1,0 +1,60 @@
+name: Release
+
+# Push a tag like v0.1.0 to build lost_bitcoin_planner.exe and publish a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check tag matches Cargo.toml version
+        shell: pwsh
+        run: |
+          $version = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+          if ("v$version" -ne "${{ github.ref_name }}") {
+            throw "Tag ${{ github.ref_name }} does not match Cargo.toml version $version"
+          }
+      - name: Test
+        run: cargo test --release --locked
+      - name: Build
+        run: cargo build --release --locked
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item target/release/lost_bitcoin_planner.exe dist/
+          $hash = (Get-FileHash dist/lost_bitcoin_planner.exe -Algorithm SHA256).Hash
+          "$hash  lost_bitcoin_planner.exe" | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+          Compress-Archive -Path dist/lost_bitcoin_planner.exe, LICENSE, README.md -DestinationPath "dist/lost_bitcoin_planner-${{ github.ref_name }}-windows-x64.zip"
+          # Release notes: the matching CHANGELOG section plus the hash.
+          $changelog = Get-Content CHANGELOG.md -Raw
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          $notes = if ($changelog -match "(?s)## \[$([regex]::Escape($version))\][^\n]*\n(.*?)(?=\n## \[|\n\[\d)") { $Matches[1].Trim() } else { "" }
+          @"
+          $notes
+
+          **SHA-256** of ``lost_bitcoin_planner.exe``: ``$hash``
+
+          Read the [README](https://github.com/${{ github.repository }}#readme) for the quick start.
+          "@ | Set-Content dist/notes.md -Encoding utf8
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release create "${{ github.ref_name }}" `
+            dist/lost_bitcoin_planner.exe `
+            "dist/lost_bitcoin_planner-${{ github.ref_name }}-windows-x64.zip" `
+            dist/SHA256SUMS.txt `
+            --title "Lost Bitcoin Factory Planner ${{ github.ref_name }}" `
+            --notes-file dist/notes.md

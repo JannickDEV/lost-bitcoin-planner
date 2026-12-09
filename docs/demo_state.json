@@ -1,0 +1,1 @@
+{"levels": {"factory": 1, "fab_logistics": 1, "fab_smelter": 1, "fab_mill": 1, "fab_former": 1, "fab_extruder": 1, "crane_speed": 3, "deck_zone": 2, "crane_count": 2, "fab_belt_speed": 2}, "lowered": {}, "milestones": {"robot": false, "vehicle": false, "schlund": false}, "price_percent": 100, "coins": 250000.0, "deck_north_first": true}

@@ -1,0 +1,6317 @@
+{
+ "game": {
+  "name": "Lost Bitcoin",
+  "internal_name": "Scrap Fortune",
+  "unity": "6000.3.25f1",
+  "save_version": 38
+ },
+ "stats": [
+  {
+   "id": 0,
+   "name": "WalkSpeed",
+   "base": 5.0
+  },
+  {
+   "id": 1,
+   "name": "SprintMultiplier",
+   "base": 1.3
+  },
+  {
+   "id": 2,
+   "name": "JumpHeight",
+   "base": 1.2
+  },
+  {
+   "id": 3,
+   "name": "Unused3",
+   "base": 0.0
+  },
+  {
+   "id": 4,
+   "name": "Unused4",
+   "base": 0.0
+  },
+  {
+   "id": 5,
+   "name": "JetpackSeconds",
+   "base": 0.0
+  },
+  {
+   "id": 6,
+   "name": "BackpackSlots",
+   "base": 0.0
+  },
+  {
+   "id": 7,
+   "name": "Reach",
+   "base": 2.5
+  },
+  {
+   "id": 8,
+   "name": "CarryKg",
+   "base": 10.0
+  },
+  {
+   "id": 9,
+   "name": "CarryMultiplier",
+   "base": 1.0
+  },
+  {
+   "id": 10,
+   "name": "ThrowSpeed",
+   "base": 11.0
+  },
+  {
+   "id": 11,
+   "name": "ThrowChargeSeconds",
+   "base": 0.6
+  },
+  {
+   "id": 12,
+   "name": "MagnetRadius",
+   "base": 0.0
+  },
+  {
+   "id": 13,
+   "name": "MagnetKg",
+   "base": 0.0
+  },
+  {
+   "id": 14,
+   "name": "MagnetCount",
+   "base": 0.0
+  },
+  {
+   "id": 15,
+   "name": "VacuumRange",
+   "base": 0.0
+  },
+  {
+   "id": 16,
+   "name": "VacuumKg",
+   "base": 0.0
+  },
+  {
+   "id": 17,
+   "name": "VacuumTank",
+   "base": 0.0
+  },
+  {
+   "id": 18,
+   "name": "CutterSeconds",
+   "base": 0.0
+  },
+  {
+   "id": 19,
+   "name": "WinchSpeed",
+   "base": 0.0
+  },
+  {
+   "id": 20,
+   "name": "FurnaceEfficiency",
+   "base": 1.0
+  },
+  {
+   "id": 21,
+   "name": "FurnaceMouthRadius",
+   "base": 0.7
+  },
+  {
+   "id": 22,
+   "name": "HopperRadius",
+   "base": 0.0
+  },
+  {
+   "id": 23,
+   "name": "Unused6",
+   "base": 0.0
+  },
+  {
+   "id": 24,
+   "name": "Unused7",
+   "base": 0.0
+  },
+  {
+   "id": 25,
+   "name": "Unused8",
+   "base": 0.0
+  },
+  {
+   "id": 26,
+   "name": "Unused9",
+   "base": 0.0
+  },
+  {
+   "id": 27,
+   "name": "Unused10",
+   "base": 0.0
+  },
+  {
+   "id": 28,
+   "name": "RobotCount",
+   "base": 0.0
+  },
+  {
+   "id": 29,
+   "name": "RobotSpeed",
+   "base": 6.0
+  },
+  {
+   "id": 30,
+   "name": "RobotCapacity",
+   "base": 1.0
+  },
+  {
+   "id": 31,
+   "name": "ExcavatorSeconds",
+   "base": 0.0
+  },
+  {
+   "id": 32,
+   "name": "PulseStick",
+   "base": 0.0
+  },
+  {
+   "id": 33,
+   "name": "PulseRadius",
+   "base": 0.0
+  },
+  {
+   "id": 34,
+   "name": "PulseCooldown",
+   "base": 20.0
+  },
+  {
+   "id": 35,
+   "name": "FactoryAccess",
+   "base": 0.0
+  },
+  {
+   "id": 36,
+   "name": "DeckZones",
+   "base": 0.0
+  },
+  {
+   "id": 37,
+   "name": "FactoryBeltSpeed",
+   "base": 1.5
+  },
+  {
+   "id": 38,
+   "name": "FactoryMachineTime",
+   "base": 1.0
+  },
+  {
+   "id": 39,
+   "name": "CraneCount",
+   "base": 1.0
+  },
+  {
+   "id": 40,
+   "name": "CraneLayers",
+   "base": 9.0
+  },
+  {
+   "id": 41,
+   "name": "CraneSeconds",
+   "base": 7.5
+  },
+  {
+   "id": 42,
+   "name": "FabLogistics",
+   "base": 0.0
+  },
+  {
+   "id": 43,
+   "name": "FabSmelter",
+   "base": 0.0
+  },
+  {
+   "id": 44,
+   "name": "FabFormer",
+   "base": 0.0
+  },
+  {
+   "id": 45,
+   "name": "FabMill",
+   "base": 0.0
+  },
+  {
+   "id": 46,
+   "name": "FabAssembly",
+   "base": 0.0
+  },
+  {
+   "id": 47,
+   "name": "FabHightech",
+   "base": 0.0
+  },
+  {
+   "id": 48,
+   "name": "Unused5",
+   "base": 0.0
+  },
+  {
+   "id": 49,
+   "name": "FabExtruder",
+   "base": 0.0
+  },
+  {
+   "id": 50,
+   "name": "FabPrinter",
+   "base": 0.0
+  },
+  {
+   "id": 51,
+   "name": "PrintItems",
+   "base": 1.0
+  },
+  {
+   "id": 52,
+   "name": "ScrapValues",
+   "base": 0.0
+  },
+  {
+   "id": 53,
+   "name": "VacuumBlowRate",
+   "base": 11.0
+  },
+  {
+   "id": 54,
+   "name": "VacuumBurst",
+   "base": 1.0
+  },
+  {
+   "id": 55,
+   "name": "PulseGold",
+   "base": 0.0
+  },
+  {
+   "id": 56,
+   "name": "PulseCrate",
+   "base": 0.0
+  },
+  {
+   "id": 57,
+   "name": "PulseSafe",
+   "base": 0.0
+  },
+  {
+   "id": 58,
+   "name": "PulseWreck",
+   "base": 0.0
+  },
+  {
+   "id": 59,
+   "name": "BuddyPadPlaces",
+   "base": 4.0
+  },
+  {
+   "id": 60,
+   "name": "VaultPlaces",
+   "base": 0.0
+  },
+  {
+   "id": 61,
+   "name": "BuddyBin",
+   "base": 6.0
+  },
+  {
+   "id": 62,
+   "name": "BuddyTeam",
+   "base": 0.0
+  },
+  {
+   "id": 63,
+   "name": "BuddyMaxKg",
+   "base": 60.0
+  },
+  {
+   "id": 64,
+   "name": "CraneFilter",
+   "base": 0.0
+  },
+  {
+   "id": 65,
+   "name": "HeadLamp",
+   "base": 0.0
+  },
+  {
+   "id": 66,
+   "name": "GlowStreakCap",
+   "base": 0.0
+  },
+  {
+   "id": 67,
+   "name": "MagnetNonFerrous",
+   "base": 0.0
+  },
+  {
+   "id": 68,
+   "name": "VacuumHeavyKg",
+   "base": 0.0
+  },
+  {
+   "id": 69,
+   "name": "BuddyColors",
+   "base": 0.0
+  },
+  {
+   "id": 70,
+   "name": "ScanPorts",
+   "base": 1.0
+  },
+  {
+   "id": 71,
+   "name": "HandSticks",
+   "base": 1.0
+  },
+  {
+   "id": 72,
+   "name": "ScanLuck",
+   "base": 0.0
+  },
+  {
+   "id": 73,
+   "name": "ScanStreakCap",
+   "base": 0.0
+  },
+  {
+   "id": 74,
+   "name": "Radio",
+   "base": 0.0
+  },
+  {
+   "id": 75,
+   "name": "Walkman",
+   "base": 0.0
+  },
+  {
+   "id": 76,
+   "name": "MinerCount",
+   "base": 0.0
+  },
+  {
+   "id": 77,
+   "name": "MinerCapacity",
+   "base": 40.0
+  },
+  {
+   "id": 78,
+   "name": "MinerSeconds",
+   "base": 15.0
+  },
+  {
+   "id": 79,
+   "name": "MinerRadius",
+   "base": 4.0
+  },
+  {
+   "id": 80,
+   "name": "MinerSticks",
+   "base": 0.0
+  },
+  {
+   "id": 81,
+   "name": "MinerCubes",
+   "base": 0.0
+  },
+  {
+   "id": 82,
+   "name": "MinerRelay",
+   "base": 0.0
+  },
+  {
+   "id": 83,
+   "name": "StickStation",
+   "base": 0.0
+  },
+  {
+   "id": 84,
+   "name": "MinerDepth",
+   "base": 1.0
+  },
+  {
+   "id": 85,
+   "name": "MinerMaxKg",
+   "base": 64.0
+  },
+  {
+   "id": 86,
+   "name": "BackpackDirect",
+   "base": 0.0
+  },
+  {
+   "id": 87,
+   "name": "MagnetToggle",
+   "base": 0.0
+  },
+  {
+   "id": 88,
+   "name": "MinerBomb",
+   "base": 0.0
+  },
+  {
+   "id": 89,
+   "name": "MinerBombSeconds",
+   "base": 600.0
+  },
+  {
+   "id": 90,
+   "name": "MinerBombRadius",
+   "base": 3.0
+  },
+  {
+   "id": 91,
+   "name": "MinerBombPieces",
+   "base": 24.0
+  },
+  {
+   "id": 92,
+   "name": "PulseTrophy",
+   "base": 0.0
+  },
+  {
+   "id": 93,
+   "name": "Unused11",
+   "base": 0.0
+  },
+  {
+   "id": 94,
+   "name": "Bomb",
+   "base": 0.0
+  },
+  {
+   "id": 95,
+   "name": "BombCharges",
+   "base": 1.0
+  },
+  {
+   "id": 96,
+   "name": "BombSeconds",
+   "base": 10.0
+  },
+  {
+   "id": 97,
+   "name": "PumpCount",
+   "base": 0.0
+  },
+  {
+   "id": 98,
+   "name": "PumpRadius",
+   "base": 6.0
+  },
+  {
+   "id": 99,
+   "name": "PumpRate",
+   "base": 6.0
+  },
+  {
+   "id": 100,
+   "name": "OilSpeed",
+   "base": 0.3
+  },
+  {
+   "id": 101,
+   "name": "PumpLauncher",
+   "base": 0.0
+  },
+  {
+   "id": 102,
+   "name": "DrumShot",
+   "base": 0.0
+  },
+  {
+   "id": 103,
+   "name": "FactoryDrones",
+   "base": 0.0
+  },
+  {
+   "id": 104,
+   "name": "WinchScope",
+   "base": 0.0
+  },
+  {
+   "id": 105,
+   "name": "MinerWall",
+   "base": 0.0
+  },
+  {
+   "id": 106,
+   "name": "BuddyScanner",
+   "base": 0.0
+  },
+  {
+   "id": 107,
+   "name": "MinerBoth",
+   "base": 0.0
+  },
+  {
+   "id": 108,
+   "name": "WinchBoost",
+   "base": 0.0
+  },
+  {
+   "id": 109,
+   "name": "PumpWalk",
+   "base": 0.0
+  },
+  {
+   "id": 110,
+   "name": "VacuumChain",
+   "base": 0.0
+  },
+  {
+   "id": 111,
+   "name": "MinerRubble",
+   "base": 0.0
+  },
+  {
+   "id": 112,
+   "name": "FabForge",
+   "base": 0.0
+  },
+  {
+   "id": 113,
+   "name": "FabColossus",
+   "base": 0.0
+  },
+  {
+   "id": 114,
+   "name": "MinerRange",
+   "base": 0.0
+  },
+  {
+   "id": 115,
+   "name": "MinerSkyShot",
+   "base": 0.0
+  },
+  {
+   "id": 116,
+   "name": "StickGuard",
+   "base": 0.0
+  },
+  {
+   "id": 117,
+   "name": "FabBridge",
+   "base": 0.0
+  },
+  {
+   "id": 118,
+   "name": "ScanRefill",
+   "base": 0.0
+  },
+  {
+   "id": 119,
+   "name": "WinchReach",
+   "base": 15.0
+  },
+  {
+   "id": 120,
+   "name": "VacuumBlackHole",
+   "base": 1.0
+  },
+  {
+   "id": 121,
+   "name": "VacuumShot",
+   "base": 0.0
+  },
+  {
+   "id": 122,
+   "name": "PitLift",
+   "base": 0.0
+  },
+  {
+   "id": 123,
+   "name": "PitLiftHook",
+   "base": 0.0
+  },
+  {
+   "id": 124,
+   "name": "VacuumVehicles",
+   "base": 0.0
+  },
+  {
+   "id": 125,
+   "name": "WinchAutoBoost",
+   "base": 0.0
+  },
+  {
+   "id": 126,
+   "name": "PitLiftRopes",
+   "base": 1.0
+  },
+  {
+   "id": 127,
+   "name": "FabRefinery",
+   "base": 0.0
+  },
+  {
+   "id": 128,
+   "name": "RefineryFeed",
+   "base": 0.0
+  },
+  {
+   "id": 129,
+   "name": "VacuumWrecks",
+   "base": 0.0
+  },
+  {
+   "id": 130,
+   "name": "VaultSticks",
+   "base": 0.0
+  },
+  {
+   "id": 131,
+   "name": "MinerOverdrive",
+   "base": 0.0
+  },
+  {
+   "id": 132,
+   "name": "StickRecall",
+   "base": 0.0
+  },
+  {
+   "id": 133,
+   "name": "BuddyTurbo",
+   "base": 0.0
+  },
+  {
+   "id": 134,
+   "name": "SkyBeam",
+   "base": 0.0
+  },
+  {
+   "id": 135,
+   "name": "ExcavatorInferno",
+   "base": 0.0
+  },
+  {
+   "id": 136,
+   "name": "PostTurbo",
+   "base": 0.0
+  },
+  {
+   "id": 137,
+   "name": "VacuumShotTriple",
+   "base": 0.0
+  },
+  {
+   "id": 138,
+   "name": "JetpackEndless",
+   "base": 0.0
+  },
+  {
+   "id": 139,
+   "name": "DroneHyper",
+   "base": 0.0
+  },
+  {
+   "id": 140,
+   "name": "VacuumShotGiant",
+   "base": 0.0
+  },
+  {
+   "id": 141,
+   "name": "LootAuto",
+   "base": 0.0
+  },
+  {
+   "id": 142,
+   "name": "VacuumGold",
+   "base": 0.0
+  },
+  {
+   "id": 143,
+   "name": "VacuumFinds",
+   "base": 0.0
+  },
+  {
+   "id": 144,
+   "name": "SkyBeamQuick",
+   "base": 0.0
+  },
+  {
+   "id": 145,
+   "name": "DeepDaylight",
+   "base": 0.0
+  },
+  {
+   "id": 146,
+   "name": "BuddyHyper",
+   "base": 0.0
+  },
+  {
+   "id": 147,
+   "name": "Count",
+   "base": 0.0
+  }
+ ],
+ "upgrades": [
+  {
+   "id": "backpack",
+   "name": "Backpack",
+   "description": "Press [Backpack] to pack pieces; double-tap [Backpack] to tip everything out again.",
+   "category": "Player",
+   "sort_order": 0,
+   "max_level": 10,
+   "base_cost": 40.0,
+   "cost_growth": 2.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    40.0,
+    100.0,
+    250.0,
+    625.0,
+    1560.0,
+    3910.0,
+    9770.0,
+    24400.0,
+    61000.0,
+    153000.0
+   ],
+   "effects": [
+    {
+     "stat": 6,
+     "stat_name": "BackpackSlots",
+     "op": "Add",
+     "per_level": 4.0,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "appraisal",
+   "name": "Appraiser's eye",
+   "description": "Aim at a piece to see how many coins it brings in the furnace.",
+   "category": "Player",
+   "sort_order": 1,
+   "max_level": 1,
+   "base_cost": 30.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    30.0
+   ],
+   "effects": [
+    {
+     "stat": 52,
+     "stat_name": "ScrapValues",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "backpack",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "backpack_direct",
+   "name": "Quick stash",
+   "description": "[Backpack] puts the piece you look at straight into the backpack.",
+   "category": "Player",
+   "sort_order": 2,
+   "max_level": 1,
+   "base_cost": 1500.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    1500.0
+   ],
+   "effects": [
+    {
+     "stat": 86,
+     "stat_name": "BackpackDirect",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "backpack",
+   "requires_level": 2,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "carry_strength",
+   "name": "Carry strength",
+   "description": "Lift heavier pieces.",
+   "category": "Player",
+   "sort_order": 3,
+   "max_level": 15,
+   "base_cost": 15.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    15.0,
+    22.0,
+    34.0,
+    51.0,
+    76.0,
+    114.0,
+    171.0,
+    256.0,
+    384.0,
+    577.0,
+    865.0,
+    1300.0,
+    1950.0,
+    2920.0,
+    4380.0
+   ],
+   "effects": [
+    {
+     "stat": 8,
+     "stat_name": "CarryKg",
+     "op": "Add",
+     "per_level": 2.0,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "throw_power",
+   "name": "Throw & magnet shot",
+   "description": "You throw further, and the magnet shoots further. The vacuum is not affected.",
+   "category": "Player",
+   "sort_order": 4,
+   "max_level": 5,
+   "base_cost": 95.0,
+   "cost_growth": 3.375,
+   "costs": [],
+   "level_costs_at_100pct": [
+    95.0,
+    321.0,
+    1080.0,
+    3650.0,
+    12300.0
+   ],
+   "effects": [
+    {
+     "stat": 10,
+     "stat_name": "ThrowSpeed",
+     "op": "Percent",
+     "per_level": 0.36,
+     "levels": []
+    }
+   ],
+   "requires": "carry_strength",
+   "requires_level": 2,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "walk_speed",
+   "name": "Walk speed",
+   "description": "Faster between pit and furnace.",
+   "category": "Player",
+   "sort_order": 5,
+   "max_level": 5,
+   "base_cost": 75.0,
+   "cost_growth": 2.25,
+   "costs": [],
+   "level_costs_at_100pct": [
+    75.0,
+    169.0,
+    380.0,
+    854.0,
+    1920.0
+   ],
+   "effects": [
+    {
+     "stat": 0,
+     "stat_name": "WalkSpeed",
+     "op": "Percent",
+     "per_level": 0.1,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "jump_height",
+   "name": "Jump power",
+   "description": "Jump higher, out of deeper holes.",
+   "category": "Player",
+   "sort_order": 6,
+   "max_level": 8,
+   "base_cost": 40.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    40.0,
+    60.0,
+    90.0,
+    135.0,
+    202.0,
+    304.0,
+    456.0,
+    683.0
+   ],
+   "effects": [
+    {
+     "stat": 2,
+     "stat_name": "JumpHeight",
+     "op": "Add",
+     "per_level": 0.2,
+     "levels": []
+    }
+   ],
+   "requires": "walk_speed",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "jetpack",
+   "name": "Jetpack",
+   "description": "Hold [Jump] in the air: Thrust upwards.",
+   "category": "Player",
+   "sort_order": 7,
+   "max_level": 4,
+   "base_cost": 222000.0,
+   "cost_growth": 1.5,
+   "costs": [
+    222000.0,
+    330000.0,
+    492000.0,
+    732000.0
+   ],
+   "level_costs_at_100pct": [
+    222000.0,
+    330000.0,
+    492000.0,
+    732000.0
+   ],
+   "effects": [
+    {
+     "stat": 5,
+     "stat_name": "JetpackSeconds",
+     "op": "Add",
+     "per_level": 3.0,
+     "levels": []
+    }
+   ],
+   "requires": "jump_height",
+   "requires_level": 3,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "winch_boost",
+   "name": "Hook boost",
+   "description": "Hold [Jump] while the hook pulls: The jetpack pushes you there faster.",
+   "category": "Player",
+   "sort_order": 8,
+   "max_level": 1,
+   "base_cost": 60000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    60000.0
+   ],
+   "effects": [
+    {
+     "stat": 108,
+     "stat_name": "WinchBoost",
+     "op": "Add",
+     "per_level": 0.8,
+     "levels": []
+    }
+   ],
+   "requires": "jetpack",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "winch_autoboost",
+   "name": "Auto boost",
+   "description": "The jetpack pushes the grappling hook and the pit lift by itself, without [Jump].",
+   "category": "Player",
+   "sort_order": 9,
+   "max_level": 1,
+   "base_cost": 90000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    90000.0
+   ],
+   "effects": [
+    {
+     "stat": 125,
+     "stat_name": "WinchAutoBoost",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "winch_boost",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "head_lamp",
+   "name": "Head lamp",
+   "description": "Turns itself on down in the depths.",
+   "category": "Player",
+   "sort_order": 10,
+   "max_level": 5,
+   "base_cost": 300.0,
+   "cost_growth": 1.5,
+   "costs": [
+    300.0,
+    2400.0,
+    19200.0,
+    60000.0,
+    150000.0
+   ],
+   "level_costs_at_100pct": [
+    300.0,
+    2400.0,
+    19200.0,
+    60000.0,
+    150000.0
+   ],
+   "effects": [
+    {
+     "stat": 65,
+     "stat_name": "HeadLamp",
+     "op": "Add",
+     "per_level": 9.0,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "jetpack_endless",
+   "name": "Endless jetpack",
+   "description": "The jetpack never runs dry and flies twice as fast.",
+   "category": "Player",
+   "sort_order": 126,
+   "max_level": 1,
+   "base_cost": 25000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    25000000.0
+   ],
+   "effects": [
+    {
+     "stat": 138,
+     "stat_name": "JetpackEndless",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "jetpack",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "deep_daylight",
+   "name": "Daylight",
+   "description": "Down below it is as bright as up top, at any depth.",
+   "category": "Player",
+   "sort_order": 134,
+   "max_level": 1,
+   "base_cost": 250000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    250000.0
+   ],
+   "effects": [
+    {
+     "stat": 145,
+     "stat_name": "DeepDaylight",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "head_lamp",
+   "requires_level": 5,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "winch",
+   "name": "Grappling hook",
+   "description": "Hold [Winch]: Pulls you to where you look.",
+   "category": "Tools",
+   "sort_order": 11,
+   "max_level": 1,
+   "base_cost": 1500.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    1500.0
+   ],
+   "effects": [
+    {
+     "stat": 19,
+     "stat_name": "WinchSpeed",
+     "op": "Add",
+     "per_level": 6.0,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "winch_speed",
+   "name": "Grappling hook speed",
+   "description": "The grappling hook pulls faster.",
+   "category": "Tools",
+   "sort_order": 12,
+   "max_level": 8,
+   "base_cost": 1000.0,
+   "cost_growth": 1.5,
+   "costs": [
+    1000.0,
+    1500.0,
+    2250.0,
+    3375.0,
+    5063.0,
+    25000.0,
+    60000.0,
+    140000.0
+   ],
+   "level_costs_at_100pct": [
+    1000.0,
+    1500.0,
+    2250.0,
+    3380.0,
+    5060.0,
+    25000.0,
+    60000.0,
+    140000.0
+   ],
+   "effects": [
+    {
+     "stat": 19,
+     "stat_name": "WinchSpeed",
+     "op": "Add",
+     "per_level": 2.0,
+     "levels": []
+    }
+   ],
+   "requires": "winch",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "winch_reach",
+   "name": "Grappling hook reach",
+   "description": "The grappling hook reaches <nobr>5 m</nobr> farther.",
+   "category": "Tools",
+   "sort_order": 13,
+   "max_level": 3,
+   "base_cost": 3000.0,
+   "cost_growth": 2.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    3000.0,
+    7500.0,
+    18800.0
+   ],
+   "effects": [
+    {
+     "stat": 119,
+     "stat_name": "WinchReach",
+     "op": "Add",
+     "per_level": 5.0,
+     "levels": []
+    }
+   ],
+   "requires": "winch",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "winch_scope",
+   "name": "Grappling scope",
+   "description": "Hold [Scope]: Aim. [Winch]: Long shot up to <nobr>900 m</nobr>; let go to be flung on.",
+   "category": "Tools",
+   "sort_order": 14,
+   "max_level": 1,
+   "base_cost": 300000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    300000.0
+   ],
+   "effects": [
+    {
+     "stat": 104,
+     "stat_name": "WinchScope",
+     "op": "Add",
+     "per_level": 900.0,
+     "levels": []
+    }
+   ],
+   "requires": "winch_speed",
+   "requires_level": 3,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "pit_lift",
+   "name": "Pit lift",
+   "description": "A station for the rim of a pit. [Interact] on the grip pulls you up.",
+   "category": "Tools",
+   "sort_order": 15,
+   "max_level": 3,
+   "base_cost": 12000.0,
+   "cost_growth": 1.5,
+   "costs": [
+    12000.0,
+    48000.0,
+    160000.0
+   ],
+   "level_costs_at_100pct": [
+    12000.0,
+    48000.0,
+    160000.0
+   ],
+   "effects": [
+    {
+     "stat": 122,
+     "stat_name": "PitLift",
+     "op": "Table",
+     "per_level": 0.0,
+     "levels": [
+      20.0,
+      40.0,
+      200.0
+     ]
+    }
+   ],
+   "requires": "winch",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "pit_lift_hook",
+   "name": "Hook grip",
+   "description": "Look at a grip, [Winch]: The hook flies to it and the grip pulls you up.",
+   "category": "Tools",
+   "sort_order": 16,
+   "max_level": 1,
+   "base_cost": 70000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    70000.0
+   ],
+   "effects": [
+    {
+     "stat": 123,
+     "stat_name": "PitLiftHook",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "pit_lift",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "pit_lift_ropes",
+   "name": "More ropes",
+   "description": "One more rope on the pit lift, with a grip of its own. Up to four.",
+   "category": "Tools",
+   "sort_order": 17,
+   "max_level": 3,
+   "base_cost": 30000.0,
+   "cost_growth": 2.0,
+   "costs": [],
+   "level_costs_at_100pct": [
+    30000.0,
+    60000.0,
+    120000.0
+   ],
+   "effects": [
+    {
+     "stat": 126,
+     "stat_name": "PitLiftRopes",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "pit_lift",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "grabber_1",
+   "name": "Muscles",
+   "description": "You reach further and lift three times as much. Enough for layer 2.",
+   "category": "Tools",
+   "sort_order": 18,
+   "max_level": 1,
+   "base_cost": 2000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    2000.0
+   ],
+   "effects": [
+    {
+     "stat": 7,
+     "stat_name": "Reach",
+     "op": "Add",
+     "per_level": 1.5,
+     "levels": []
+    },
+    {
+     "stat": 9,
+     "stat_name": "CarryMultiplier",
+     "op": "Add",
+     "per_level": 2.0,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "grabber_2",
+   "name": "Hydraulic muscles",
+   "description": "Ten times the carry strength: for the heavy rubble in layer 4.",
+   "category": "Tools",
+   "sort_order": 19,
+   "max_level": 1,
+   "base_cost": 150000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    150000.0
+   ],
+   "effects": [
+    {
+     "stat": 7,
+     "stat_name": "Reach",
+     "op": "Add",
+     "per_level": 2.0,
+     "levels": []
+    },
+    {
+     "stat": 9,
+     "stat_name": "CarryMultiplier",
+     "op": "Add",
+     "per_level": 7.0,
+     "levels": []
+    }
+   ],
+   "requires": "grabber_1",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "cutter",
+   "name": "Cutting torch",
+   "description": "Cuts holes into the wrecks and cuts safes open.",
+   "category": "Tools",
+   "sort_order": 20,
+   "max_level": 1,
+   "base_cost": 450000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    450000.0
+   ],
+   "effects": [
+    {
+     "stat": 18,
+     "stat_name": "CutterSeconds",
+     "op": "Add",
+     "per_level": 3.0,
+     "levels": []
+    }
+   ],
+   "requires": "grabber_2",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "cutter_speed",
+   "name": "Torch speed",
+   "description": "Cuts faster.",
+   "category": "Tools",
+   "sort_order": 21,
+   "max_level": 3,
+   "base_cost": 232000.0,
+   "cost_growth": 1.5,
+   "costs": [
+    232000.0,
+    404000.0,
+    704000.0
+   ],
+   "level_costs_at_100pct": [
+    232000.0,
+    404000.0,
+    704000.0
+   ],
+   "effects": [
+    {
+     "stat": 18,
+     "stat_name": "CutterSeconds",
+     "op": "Multiply",
+     "per_level": 0.7225,
+     "levels": []
+    }
+   ],
+   "requires": "cutter",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "bomb",
+   "name": "Explosive charge",
+   "description": "Blows vehicles into many pieces. [Primary]: Stick on, [Secondary]: Detonate.",
+   "category": "Tools",
+   "sort_order": 22,
+   "max_level": 1,
+   "base_cost": 1000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    1000000.0
+   ],
+   "effects": [
+    {
+     "stat": 94,
+     "stat_name": "Bomb",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "grabber_2",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": true,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "bomb_reload",
+   "name": "Faster reload",
+   "description": "A new charge is ready sooner.",
+   "category": "Tools",
+   "sort_order": 23,
+   "max_level": 2,
+   "base_cost": 504000.0,
+   "cost_growth": 1.5,
+   "costs": [
+    504000.0,
+    1630000.0
+   ],
+   "level_costs_at_100pct": [
+    504000.0,
+    1630000.0
+   ],
+   "effects": [
+    {
+     "stat": 96,
+     "stat_name": "BombSeconds",
+     "op": "Multiply",
+     "per_level": 0.49,
+     "levels": []
+    }
+   ],
+   "requires": "bomb",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "bomb_charges",
+   "name": "More charges",
+   "description": "One more charge you can stick on at the same time.",
+   "category": "Tools",
+   "sort_order": 24,
+   "max_level": 3,
+   "base_cost": 200000.0,
+   "cost_growth": 2.0,
+   "costs": [],
+   "level_costs_at_100pct": [
+    200000.0,
+    400000.0,
+    800000.0
+   ],
+   "effects": [
+    {
+     "stat": 95,
+     "stat_name": "BombCharges",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "bomb",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "oil_pump",
+   "name": "Oil pump",
+   "description": "Draws off the oil of the oil layer. Set it up like the miner.",
+   "category": "Tools",
+   "sort_order": 25,
+   "max_level": 1,
+   "base_cost": 1200000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    1200000.0
+   ],
+   "effects": [
+    {
+     "stat": 97,
+     "stat_name": "PumpCount",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "bomb",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "oil_pump_count",
+   "name": "More pumps",
+   "description": "One more pump you can set up at once.",
+   "category": "Tools",
+   "sort_order": 26,
+   "max_level": 4,
+   "base_cost": 120000.0,
+   "cost_growth": 1.8,
+   "costs": [],
+   "level_costs_at_100pct": [
+    120000.0,
+    216000.0,
+    389000.0,
+    700000.0
+   ],
+   "effects": [
+    {
+     "stat": 97,
+     "stat_name": "PumpCount",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "oil_pump",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "oil_pump_power",
+   "name": "Stronger pump",
+   "description": "The pumps draw off further around them, and faster.",
+   "category": "Tools",
+   "sort_order": 27,
+   "max_level": 3,
+   "base_cost": 140000.0,
+   "cost_growth": 2.0,
+   "costs": [],
+   "level_costs_at_100pct": [
+    140000.0,
+    280000.0,
+    560000.0
+   ],
+   "effects": [
+    {
+     "stat": 98,
+     "stat_name": "PumpRadius",
+     "op": "Add",
+     "per_level": 2.0,
+     "levels": []
+    },
+    {
+     "stat": 99,
+     "stat_name": "PumpRate",
+     "op": "Multiply",
+     "per_level": 1.6,
+     "levels": []
+    }
+   ],
+   "requires": "oil_pump",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "pump_launcher",
+   "name": "Drum launcher",
+   "description": "Oil pumps shoot full drums to relays or into the furnace.",
+   "category": "Tools",
+   "sort_order": 28,
+   "max_level": 1,
+   "base_cost": 50000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    50000.0
+   ],
+   "effects": [
+    {
+     "stat": 101,
+     "stat_name": "PumpLauncher",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "oil_pump",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "drum_shot",
+   "name": "Launcher power",
+   "description": "Drums fly farther and higher, from the pump and from relays.",
+   "category": "Tools",
+   "sort_order": 29,
+   "max_level": 3,
+   "base_cost": 60000.0,
+   "cost_growth": 2.0,
+   "costs": [],
+   "level_costs_at_100pct": [
+    60000.0,
+    120000.0,
+    240000.0
+   ],
+   "effects": [
+    {
+     "stat": 102,
+     "stat_name": "DrumShot",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "oil_pump",
+   "requires_level": 1,
+   "also_requires": "pump_launcher",
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "vacuum_chain",
+   "name": "Slime chain",
+   "description": "In the oil the vacuum pulls stuck pieces out as a chain, one after another.",
+   "category": "Tools",
+   "sort_order": 30,
+   "max_level": 1,
+   "base_cost": 2500000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    2500000.0
+   ],
+   "effects": [
+    {
+     "stat": 110,
+     "stat_name": "VacuumChain",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum_turbo",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "magnet",
+   "name": "Magnet",
+   "description": "Hold [Primary] to pull in metal, even from layer 3. Release to shoot it off.",
+   "category": "Tools",
+   "sort_order": 33,
+   "max_level": 1,
+   "base_cost": 15000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    15000.0
+   ],
+   "effects": [
+    {
+     "stat": 12,
+     "stat_name": "MagnetRadius",
+     "op": "Add",
+     "per_level": 2.5,
+     "levels": []
+    },
+    {
+     "stat": 13,
+     "stat_name": "MagnetKg",
+     "op": "Add",
+     "per_level": 300.0,
+     "levels": []
+    },
+    {
+     "stat": 14,
+     "stat_name": "MagnetCount",
+     "op": "Add",
+     "per_level": 10.0,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "magnet_count",
+   "name": "Magnet capacity",
+   "description": "The magnet holds more pieces at once.",
+   "category": "Tools",
+   "sort_order": 34,
+   "max_level": 6,
+   "base_cost": 2000.0,
+   "cost_growth": 1.5,
+   "costs": [
+    2000.0,
+    5000.0,
+    12500.0,
+    31000.0,
+    78000.0,
+    195000.0
+   ],
+   "level_costs_at_100pct": [
+    2000.0,
+    5000.0,
+    12500.0,
+    31000.0,
+    78000.0,
+    195000.0
+   ],
+   "effects": [
+    {
+     "stat": 14,
+     "stat_name": "MagnetCount",
+     "op": "Table",
+     "per_level": 0.0,
+     "levels": [
+      5.0,
+      10.0,
+      15.0,
+      20.0,
+      25.0,
+      30.0
+     ]
+    }
+   ],
+   "requires": "magnet",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "magnet_strength",
+   "name": "Magnet strength",
+   "description": "The magnet lifts heavier pieces.",
+   "category": "Tools",
+   "sort_order": 35,
+   "max_level": 1,
+   "base_cost": 20000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    20000.0
+   ],
+   "effects": [
+    {
+     "stat": 13,
+     "stat_name": "MagnetKg",
+     "op": "Add",
+     "per_level": 100.0,
+     "levels": []
+    }
+   ],
+   "requires": "magnet_count",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "magnet_radius",
+   "name": "Magnet radius",
+   "description": "The magnet reaches further.",
+   "category": "Tools",
+   "sort_order": 36,
+   "max_level": 8,
+   "base_cost": 800.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    800.0,
+    1200.0,
+    1800.0,
+    2700.0,
+    4050.0,
+    6080.0,
+    9110.0,
+    13700.0
+   ],
+   "effects": [
+    {
+     "stat": 12,
+     "stat_name": "MagnetRadius",
+     "op": "Add",
+     "per_level": 0.75,
+     "levels": []
+    }
+   ],
+   "requires": "magnet_count",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "magnet_eddy",
+   "name": "Eddy current coil",
+   "description": "The magnet pulls non-ferrous metal too, and lifts 500 kg more.",
+   "category": "Tools",
+   "sort_order": 37,
+   "max_level": 1,
+   "base_cost": 500000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    500000.0
+   ],
+   "effects": [
+    {
+     "stat": 67,
+     "stat_name": "MagnetNonFerrous",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    },
+    {
+     "stat": 13,
+     "stat_name": "MagnetKg",
+     "op": "Add",
+     "per_level": 500.0,
+     "levels": []
+    }
+   ],
+   "requires": "magnet_strength",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "magnet_toggle",
+   "name": "Magnet switch",
+   "description": "[Primary] switches the magnet on and off, no holding. Can be turned off in the shop.",
+   "category": "Tools",
+   "sort_order": 38,
+   "max_level": 1,
+   "base_cost": 5000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    5000.0
+   ],
+   "effects": [
+    {
+     "stat": 87,
+     "stat_name": "MagnetToggle",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "magnet",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "vacuum",
+   "name": "Scrap vacuum",
+   "description": "Sucks light pieces into the tank; [Secondary] blows them out.",
+   "category": "Tools",
+   "sort_order": 39,
+   "max_level": 1,
+   "base_cost": 200.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    200.0
+   ],
+   "effects": [
+    {
+     "stat": 15,
+     "stat_name": "VacuumRange",
+     "op": "Add",
+     "per_level": 3.0,
+     "levels": []
+    },
+    {
+     "stat": 16,
+     "stat_name": "VacuumKg",
+     "op": "Add",
+     "per_level": 6.0,
+     "levels": []
+    },
+    {
+     "stat": 17,
+     "stat_name": "VacuumTank",
+     "op": "Add",
+     "per_level": 5.0,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "vacuum_tank",
+   "name": "Vacuum tank",
+   "description": "Enlarges the tank by 100 % per level.",
+   "category": "Tools",
+   "sort_order": 40,
+   "max_level": 8,
+   "base_cost": 200.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    200.0,
+    300.0,
+    450.0,
+    675.0,
+    1010.0,
+    1520.0,
+    2280.0,
+    3420.0
+   ],
+   "effects": [
+    {
+     "stat": 17,
+     "stat_name": "VacuumTank",
+     "op": "Add",
+     "per_level": 5.0,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "vacuum_power",
+   "name": "Suction power",
+   "description": "Sucks up heavier pieces too.",
+   "category": "Tools",
+   "sort_order": 41,
+   "max_level": 6,
+   "base_cost": 300.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    300.0,
+    450.0,
+    675.0,
+    1010.0,
+    1520.0,
+    2280.0
+   ],
+   "effects": [
+    {
+     "stat": 16,
+     "stat_name": "VacuumKg",
+     "op": "Multiply",
+     "per_level": 1.5,
+     "levels": []
+    },
+    {
+     "stat": 15,
+     "stat_name": "VacuumRange",
+     "op": "Add",
+     "per_level": 0.5,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum_tank",
+   "requires_level": 2,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "vacuum_turbo",
+   "name": "Turbo vacuum",
+   "description": "Sucks up pieces up to 400 kg: layer 3 too, and the rubble below it.",
+   "category": "Tools",
+   "sort_order": 42,
+   "max_level": 1,
+   "base_cost": 760000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    760000.0
+   ],
+   "effects": [
+    {
+     "stat": 68,
+     "stat_name": "VacuumHeavyKg",
+     "op": "Add",
+     "per_level": 400.0,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum_power",
+   "requires_level": 3,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "vacuum_blackhole",
+   "name": "Black hole",
+   "description": "Ten times as fast, ten times the tank and the strength, twice the reach.",
+   "category": "Tools",
+   "sort_order": 43,
+   "max_level": 1,
+   "base_cost": 60000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    60000000.0
+   ],
+   "effects": [
+    {
+     "stat": 120,
+     "stat_name": "VacuumBlackHole",
+     "op": "Multiply",
+     "per_level": 10.0,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum_turbo",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": true
+  },
+  {
+   "id": "vacuum_blackhole_shot",
+   "name": "Black hole shot",
+   "description": "Every minute: hold [Primary] to charge, [Secondary] shoots a black hole.",
+   "category": "Tools",
+   "sort_order": 44,
+   "max_level": 1,
+   "base_cost": 24000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    24000000.0
+   ],
+   "effects": [
+    {
+     "stat": 121,
+     "stat_name": "VacuumShot",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum_turbo",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "vacuum_vehicles",
+   "name": "Vehicle vacuum",
+   "description": "The vacuum sucks in whole vehicles and pressed cars.",
+   "category": "Tools",
+   "sort_order": 45,
+   "max_level": 1,
+   "base_cost": 12000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    12000000.0
+   ],
+   "effects": [
+    {
+     "stat": 124,
+     "stat_name": "VacuumVehicles",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum_turbo",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": true,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "vacuum_blow",
+   "name": "Blow-out speed",
+   "description": "The vacuum empties its tank faster.",
+   "category": "Tools",
+   "sort_order": 46,
+   "max_level": 6,
+   "base_cost": 400.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    400.0,
+    600.0,
+    900.0,
+    1350.0,
+    2020.0,
+    3040.0
+   ],
+   "effects": [
+    {
+     "stat": 53,
+     "stat_name": "VacuumBlowRate",
+     "op": "Percent",
+     "per_level": 0.25,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "vacuum_multi",
+   "name": "Multi nozzle",
+   "description": "Blows out 2 pieces at once.",
+   "category": "Tools",
+   "sort_order": 47,
+   "max_level": 3,
+   "base_cost": 5000.0,
+   "cost_growth": 3.0,
+   "costs": [],
+   "level_costs_at_100pct": [
+    5000.0,
+    15000.0,
+    45000.0
+   ],
+   "effects": [
+    {
+     "stat": 54,
+     "stat_name": "VacuumBurst",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum_blow",
+   "requires_level": 3,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "glow_streak",
+   "name": "Ember streak",
+   "description": "Piece after piece into the furnace: the sum grows.",
+   "category": "Tools",
+   "sort_order": 48,
+   "max_level": 5,
+   "base_cost": 8500.0,
+   "cost_growth": 1.5,
+   "costs": [
+    8500.0,
+    25500.0,
+    76500.0,
+    1150000.0,
+    3440000.0
+   ],
+   "level_costs_at_100pct": [
+    8500.0,
+    25500.0,
+    76500.0,
+    1150000.0,
+    3440000.0
+   ],
+   "effects": [
+    {
+     "stat": 66,
+     "stat_name": "GlowStreakCap",
+     "op": "Add",
+     "per_level": 0.1,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum_multi",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "vacuum_wrecks",
+   "name": "Wreck vacuum",
+   "description": "The vacuum dissolves whole wrecks, plate by plate, and sucks them in.",
+   "category": "Tools",
+   "sort_order": 118,
+   "max_level": 1,
+   "base_cost": 40000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    40000000.0
+   ],
+   "effects": [
+    {
+     "stat": 129,
+     "stat_name": "VacuumWrecks",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum_turbo",
+   "requires_level": 1,
+   "also_requires": "vacuum_vehicles",
+   "needs_robot": false,
+   "needs_vehicle": true,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "sky_beam",
+   "name": "Sky beam",
+   "description": "Twice [SkyBeam]: Aim, then a beam from the sky sucks away a whole crater.",
+   "category": "Tools",
+   "sort_order": 122,
+   "max_level": 1,
+   "base_cost": 800000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    800000000.0
+   ],
+   "effects": [
+    {
+     "stat": 134,
+     "stat_name": "SkyBeam",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum_turbo",
+   "requires_level": 1,
+   "also_requires": "vacuum_blackhole_shot",
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "post_turbo",
+   "name": "Tube mail turbo",
+   "description": "The tube mail sends the full tank off at once, sucking never stops.",
+   "category": "Tools",
+   "sort_order": 124,
+   "max_level": 1,
+   "base_cost": 40000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    40000000.0
+   ],
+   "effects": [
+    {
+     "stat": 136,
+     "stat_name": "PostTurbo",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum_turbo",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": true
+  },
+  {
+   "id": "vacuum_shot_triple",
+   "name": "Triple shot",
+   "description": "The black hole shot sends out three black holes in a fan.",
+   "category": "Tools",
+   "sort_order": 125,
+   "max_level": 1,
+   "base_cost": 80000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    80000000.0
+   ],
+   "effects": [
+    {
+     "stat": 137,
+     "stat_name": "VacuumShotTriple",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum_turbo",
+   "requires_level": 1,
+   "also_requires": "vacuum_blackhole_shot",
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "vacuum_shot_giant",
+   "name": "Giant holes",
+   "description": "Every black hole is twice as large and eats twice as much.",
+   "category": "Tools",
+   "sort_order": 128,
+   "max_level": 1,
+   "base_cost": 200000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    200000000.0
+   ],
+   "effects": [
+    {
+     "stat": 140,
+     "stat_name": "VacuumShotGiant",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum_turbo",
+   "requires_level": 1,
+   "also_requires": "vacuum_blackhole_shot",
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "vacuum_gold",
+   "name": "Gold vacuum",
+   "description": "The vacuum takes golden pieces too. Can be turned off in the shop.",
+   "category": "Tools",
+   "sort_order": 130,
+   "max_level": 1,
+   "base_cost": 8000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    8000.0
+   ],
+   "effects": [
+    {
+     "stat": 142,
+     "stat_name": "VacuumGold",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum_power",
+   "requires_level": 3,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "vacuum_finds",
+   "name": "Finds vacuum",
+   "description": "The vacuum puts robot and cat parts into the backpack, no sticks. Can be turned off in the shop.",
+   "category": "Tools",
+   "sort_order": 131,
+   "max_level": 1,
+   "base_cost": 6000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    6000.0
+   ],
+   "effects": [
+    {
+     "stat": 143,
+     "stat_name": "VacuumFinds",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum_power",
+   "requires_level": 3,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "sky_beam_quick",
+   "name": "Sky beam turbo",
+   "description": "The sky beam is ready again after only 10 seconds.",
+   "category": "Tools",
+   "sort_order": 132,
+   "max_level": 1,
+   "base_cost": 1000000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    1000000000.0
+   ],
+   "effects": [
+    {
+     "stat": 144,
+     "stat_name": "SkyBeamQuick",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "vacuum_turbo",
+   "requires_level": 1,
+   "also_requires": "sky_beam",
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "furnace_efficiency",
+   "name": "Furnace efficiency",
+   "description": "Every burned piece brings more coins.",
+   "category": "Furnace",
+   "sort_order": 31,
+   "max_level": 15,
+   "base_cost": 60.0,
+   "cost_growth": 1.5,
+   "costs": [
+    60.0,
+    117.0,
+    228.0,
+    445.0,
+    868.0,
+    1690.0,
+    3300.0,
+    6430.0,
+    12500.0,
+    24500.0,
+    47700.0,
+    465000.0,
+    905000.0,
+    1770000.0,
+    3450000.0
+   ],
+   "level_costs_at_100pct": [
+    60.0,
+    117.0,
+    228.0,
+    445.0,
+    868.0,
+    1690.0,
+    3300.0,
+    6430.0,
+    12500.0,
+    24500.0,
+    47700.0,
+    465000.0,
+    905000.0,
+    1770000.0,
+    3450000.0
+   ],
+   "effects": [
+    {
+     "stat": 20,
+     "stat_name": "FurnaceEfficiency",
+     "op": "Percent",
+     "per_level": 0.15,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "furnace_mouth",
+   "name": "Furnace mouth",
+   "description": "A bigger opening forgives sloppy throws.",
+   "category": "Furnace",
+   "sort_order": 32,
+   "max_level": 5,
+   "base_cost": 80.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    80.0,
+    120.0,
+    180.0,
+    270.0,
+    405.0
+   ],
+   "effects": [
+    {
+     "stat": 21,
+     "stat_name": "FurnaceMouthRadius",
+     "op": "Add",
+     "per_level": 0.2,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "hopper",
+   "name": "Auto hopper",
+   "description": "The furnace pulls in scrap that lands near it on the platform.",
+   "category": "Furnace",
+   "sort_order": 49,
+   "max_level": 1,
+   "base_cost": 3000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    3000.0
+   ],
+   "effects": [
+    {
+     "stat": 22,
+     "stat_name": "HopperRadius",
+     "op": "Add",
+     "per_level": 3.0,
+     "levels": []
+    }
+   ],
+   "requires": "furnace_mouth",
+   "requires_level": 2,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "hopper_radius",
+   "name": "Hopper range",
+   "description": "The auto hopper reaches further.",
+   "category": "Furnace",
+   "sort_order": 50,
+   "max_level": 5,
+   "base_cost": 2500.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    2500.0,
+    3750.0,
+    5620.0,
+    8440.0,
+    12700.0
+   ],
+   "effects": [
+    {
+     "stat": 22,
+     "stat_name": "HopperRadius",
+     "op": "Add",
+     "per_level": 1.5,
+     "levels": []
+    }
+   ],
+   "requires": "hopper",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "stick_guard",
+   "name": "Stick guard",
+   "description": "USB sticks no longer burn: the furnace spits them back out.",
+   "category": "Furnace",
+   "sort_order": 51,
+   "max_level": 1,
+   "base_cost": 15000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    15000.0
+   ],
+   "effects": [
+    {
+     "stat": 116,
+     "stat_name": "StickGuard",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "furnace_mouth",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "radio",
+   "name": "Radio",
+   "description": "A radio to set down anywhere. Cassettes from the heap bring new songs.",
+   "category": "Furnace",
+   "sort_order": 52,
+   "max_level": 1,
+   "base_cost": 500.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    500.0
+   ],
+   "effects": [
+    {
+     "stat": 74,
+     "stat_name": "Radio",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "walkman",
+   "name": "Walkman",
+   "description": "Your own music, anywhere. [Walkman] opens it.",
+   "category": "Furnace",
+   "sort_order": 53,
+   "max_level": 1,
+   "base_cost": 7500.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    7500.0
+   ],
+   "effects": [
+    {
+     "stat": 75,
+     "stat_name": "Walkman",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "radio",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "robots",
+   "name": "Collector drone",
+   "description": "Flies to where you dig and carries scrap to the furnace.",
+   "category": "Automation",
+   "sort_order": 54,
+   "max_level": 8,
+   "base_cost": 3000.0,
+   "cost_growth": 1.6,
+   "costs": [
+    3000.0,
+    8000.0,
+    12800.000000000002,
+    20480.000000000004,
+    32768.00000000001,
+    52428.80000000001,
+    83886.08000000003,
+    134217.72800000006
+   ],
+   "level_costs_at_100pct": [
+    3000.0,
+    8000.0,
+    12800.0,
+    20500.0,
+    32800.0,
+    52400.0,
+    83900.0,
+    134000.0
+   ],
+   "effects": [
+    {
+     "stat": 28,
+     "stat_name": "RobotCount",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "scrap_miner",
+   "name": "Scrap miner",
+   "description": "Set it down: it sucks in the scrap around it and presses it into a cube.",
+   "category": "Automation",
+   "sort_order": 55,
+   "max_level": 20,
+   "base_cost": 3000.0,
+   "cost_growth": 1.25,
+   "costs": [
+    3000.0,
+    12500.0,
+    15625.0,
+    19531.25,
+    24414.0625,
+    30517.578125,
+    38146.97265625,
+    47683.7158203125,
+    59604.644775390625,
+    74505.80596923828,
+    465661.28730773926,
+    582076.6091346741,
+    727595.7614183426,
+    909494.7017729282,
+    1136868.3772161603,
+    1421085.4715202004,
+    1776356.8394002505,
+    2220446.049250313,
+    2775557.561562891,
+    3469446.951953614
+   ],
+   "level_costs_at_100pct": [
+    3000.0,
+    12500.0,
+    15600.0,
+    19500.0,
+    24400.0,
+    30500.0,
+    38100.0,
+    47700.0,
+    59600.0,
+    74500.0,
+    466000.0,
+    582000.0,
+    728000.0,
+    909000.0,
+    1140000.0,
+    1420000.0,
+    1780000.0,
+    2220000.0,
+    2780000.0,
+    3470000.0
+   ],
+   "effects": [
+    {
+     "stat": 76,
+     "stat_name": "MinerCount",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "miner_speed",
+   "name": "Miner speed",
+   "description": "The scrap miner works 20 % faster per level.",
+   "category": "Automation",
+   "sort_order": 56,
+   "max_level": 3,
+   "base_cost": 3000.0,
+   "cost_growth": 2.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    3000.0,
+    7500.0,
+    18800.0
+   ],
+   "effects": [
+    {
+     "stat": 78,
+     "stat_name": "MinerSeconds",
+     "op": "Multiply",
+     "per_level": 0.8,
+     "levels": []
+    }
+   ],
+   "requires": "scrap_miner",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "miner_radius",
+   "name": "Miner reach",
+   "description": "The scrap miner sucks in scrap one meter further around itself.",
+   "category": "Automation",
+   "sort_order": 57,
+   "max_level": 3,
+   "base_cost": 2000.0,
+   "cost_growth": 2.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    2000.0,
+    5000.0,
+    12500.0
+   ],
+   "effects": [
+    {
+     "stat": 79,
+     "stat_name": "MinerRadius",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    },
+    {
+     "stat": 84,
+     "stat_name": "MinerDepth",
+     "op": "Add",
+     "per_level": 0.5,
+     "levels": []
+    }
+   ],
+   "requires": "scrap_miner",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "miner_strength",
+   "name": "Miner hydraulics",
+   "description": "The scrap miner lifts heavier pieces, just not stone, concrete and ceramics yet.",
+   "category": "Automation",
+   "sort_order": 58,
+   "max_level": 3,
+   "base_cost": 40000.0,
+   "cost_growth": 1.5,
+   "costs": [
+    40000.0,
+    1500000.0,
+    2250000.0
+   ],
+   "level_costs_at_100pct": [
+    40000.0,
+    1500000.0,
+    2250000.0
+   ],
+   "effects": [
+    {
+     "stat": 85,
+     "stat_name": "MinerMaxKg",
+     "op": "Table",
+     "per_level": 0.0,
+     "levels": [
+      316.0,
+      316.0,
+      936.0
+     ]
+    },
+    {
+     "stat": 111,
+     "stat_name": "MinerRubble",
+     "op": "Table",
+     "per_level": 0.0,
+     "levels": [
+      0.0,
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "requires": "scrap_miner",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "miner_capacity",
+   "name": "Press chamber",
+   "description": "More pieces per cube, you fetch less often.",
+   "category": "Automation",
+   "sort_order": 59,
+   "max_level": 2,
+   "base_cost": 4000.0,
+   "cost_growth": 3.0,
+   "costs": [],
+   "level_costs_at_100pct": [
+    4000.0,
+    12000.0
+   ],
+   "effects": [
+    {
+     "stat": 77,
+     "stat_name": "MinerCapacity",
+     "op": "Add",
+     "per_level": 20.0,
+     "levels": []
+    }
+   ],
+   "requires": "miner_speed",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "miner_storage",
+   "name": "Cube store",
+   "description": "It keeps finished cubes inside and keeps working.",
+   "category": "Automation",
+   "sort_order": 60,
+   "max_level": 3,
+   "base_cost": 3500.0,
+   "cost_growth": 2.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    3500.0,
+    8750.0,
+    21900.0
+   ],
+   "effects": [
+    {
+     "stat": 81,
+     "stat_name": "MinerCubes",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "miner_capacity",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "miner_bomb",
+   "name": "Suction bomb",
+   "description": "Fully charged, the miner fires a bomb that sucks in scrap, and goes wild.",
+   "category": "Automation",
+   "sort_order": 61,
+   "max_level": 1,
+   "base_cost": 180000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    180000.0
+   ],
+   "effects": [
+    {
+     "stat": 88,
+     "stat_name": "MinerBomb",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "scrap_miner",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "miner_bomb_charge",
+   "name": "Bomb battery",
+   "description": "The suction bomb charges a quarter faster per level.",
+   "category": "Automation",
+   "sort_order": 62,
+   "max_level": 3,
+   "base_cost": 60000.0,
+   "cost_growth": 2.0,
+   "costs": [],
+   "level_costs_at_100pct": [
+    60000.0,
+    120000.0,
+    240000.0
+   ],
+   "effects": [
+    {
+     "stat": 89,
+     "stat_name": "MinerBombSeconds",
+     "op": "Multiply",
+     "per_level": 0.75,
+     "levels": []
+    }
+   ],
+   "requires": "miner_bomb",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "miner_bomb_vortex",
+   "name": "Bomb vortex",
+   "description": "The suction bomb pulls from farther away and takes more pieces.",
+   "category": "Automation",
+   "sort_order": 63,
+   "max_level": 3,
+   "base_cost": 80000.0,
+   "cost_growth": 2.0,
+   "costs": [],
+   "level_costs_at_100pct": [
+    80000.0,
+    160000.0,
+    320000.0
+   ],
+   "effects": [
+    {
+     "stat": 90,
+     "stat_name": "MinerBombRadius",
+     "op": "Add",
+     "per_level": 0.75,
+     "levels": []
+    },
+    {
+     "stat": 91,
+     "stat_name": "MinerBombPieces",
+     "op": "Add",
+     "per_level": 12.0,
+     "levels": []
+    }
+   ],
+   "requires": "miner_bomb",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "miner_sticks",
+   "name": "Stick collector",
+   "description": "The scrap miner collects USB sticks too, in a compartment of their own.",
+   "category": "Automation",
+   "sort_order": 64,
+   "max_level": 1,
+   "base_cost": 4000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    4000.0
+   ],
+   "effects": [
+    {
+     "stat": 80,
+     "stat_name": "MinerSticks",
+     "op": "Add",
+     "per_level": 10.0,
+     "levels": []
+    }
+   ],
+   "requires": "scrap_miner",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "miner_sticks_room",
+   "name": "Big stick compartment",
+   "description": "The stick compartment holds 20 USB sticks instead of 10.",
+   "category": "Automation",
+   "sort_order": 65,
+   "max_level": 1,
+   "base_cost": 12000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    12000.0
+   ],
+   "effects": [
+    {
+     "stat": 80,
+     "stat_name": "MinerSticks",
+     "op": "Add",
+     "per_level": 10.0,
+     "levels": []
+    }
+   ],
+   "requires": "miner_sticks",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "stick_station",
+   "name": "Stick station",
+   "description": "A store for USB sticks to set down anywhere. With the relay chain, miners lob them in.",
+   "category": "Automation",
+   "sort_order": 66,
+   "max_level": 1,
+   "base_cost": 25000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    25000.0
+   ],
+   "effects": [
+    {
+     "stat": 83,
+     "stat_name": "StickStation",
+     "op": "Add",
+     "per_level": 50.0,
+     "levels": []
+    }
+   ],
+   "requires": "miner_sticks",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "stick_station_room",
+   "name": "Stick storage",
+   "description": "The stick station holds 50 more USB sticks.",
+   "category": "Automation",
+   "sort_order": 67,
+   "max_level": 3,
+   "base_cost": 8000.0,
+   "cost_growth": 2.0,
+   "costs": [],
+   "level_costs_at_100pct": [
+    8000.0,
+    16000.0,
+    32000.0
+   ],
+   "effects": [
+    {
+     "stat": 83,
+     "stat_name": "StickStation",
+     "op": "Add",
+     "per_level": 50.0,
+     "levels": []
+    }
+   ],
+   "requires": "stick_station",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "miner_relay",
+   "name": "Relay chain",
+   "description": "Miners shoot finished cubes on, all the way into the furnace.",
+   "category": "Automation",
+   "sort_order": 68,
+   "max_level": 1,
+   "base_cost": 270000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    270000.0
+   ],
+   "effects": [
+    {
+     "stat": 82,
+     "stat_name": "MinerRelay",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "scrap_miner",
+   "requires_level": 3,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "miner_wall",
+   "name": "Wall mount",
+   "description": "Miners can be hung on walls, good for chains of relays.",
+   "category": "Automation",
+   "sort_order": 69,
+   "max_level": 1,
+   "base_cost": 35000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    35000.0
+   ],
+   "effects": [
+    {
+     "stat": 105,
+     "stat_name": "MinerWall",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "miner_relay",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "miner_range",
+   "name": "Launcher range",
+   "description": "The miners shoot cubes and sticks farther and higher.",
+   "category": "Automation",
+   "sort_order": 70,
+   "max_level": 3,
+   "base_cost": 200000.0,
+   "cost_growth": 2.25,
+   "costs": [],
+   "level_costs_at_100pct": [
+    200000.0,
+    450000.0,
+    1010000.0
+   ],
+   "effects": [
+    {
+     "stat": 114,
+     "stat_name": "MinerRange",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "miner_relay",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "miner_sky",
+   "name": "Sky shot",
+   "description": "Miners shoot cubes into the sky, and they land at the miner by the furnace.",
+   "category": "Automation",
+   "sort_order": 71,
+   "max_level": 1,
+   "base_cost": 3450000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    3450000.0
+   ],
+   "effects": [
+    {
+     "stat": 115,
+     "stat_name": "MinerSkyShot",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "miner_range",
+   "requires_level": 3,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "miner_both",
+   "name": "Dual function",
+   "description": "Collecting miners also take cubes from other miners and pass them on.",
+   "category": "Automation",
+   "sort_order": 72,
+   "max_level": 1,
+   "base_cost": 225000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    225000.0
+   ],
+   "effects": [
+    {
+     "stat": 107,
+     "stat_name": "MinerBoth",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "miner_relay",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "robot_speed",
+   "name": "Drone speed",
+   "description": "The drones fly faster.",
+   "category": "Automation",
+   "sort_order": 73,
+   "max_level": 4,
+   "base_cost": 14700.0,
+   "cost_growth": 1.5,
+   "costs": [
+    14700.0,
+    30900.0,
+    65000.0,
+    137000.0
+   ],
+   "level_costs_at_100pct": [
+    14700.0,
+    30900.0,
+    65000.0,
+    137000.0
+   ],
+   "effects": [
+    {
+     "stat": 29,
+     "stat_name": "RobotSpeed",
+     "op": "Percent",
+     "per_level": 0.3,
+     "levels": []
+    }
+   ],
+   "requires": "robots",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "factory_drones",
+   "name": "Factory drones",
+   "description": "Collector drones bring scrap to a crane's belt. Assign them at the crane.",
+   "category": "Automation",
+   "sort_order": 74,
+   "max_level": 1,
+   "base_cost": 40000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    40000.0
+   ],
+   "effects": [
+    {
+     "stat": 103,
+     "stat_name": "FactoryDrones",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "robots",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": true,
+   "needs_schlund": false
+  },
+  {
+   "id": "robot_capacity",
+   "name": "Drone load",
+   "description": "Every drone carries two more pieces per flight.",
+   "category": "Automation",
+   "sort_order": 75,
+   "max_level": 3,
+   "base_cost": 30000.0,
+   "cost_growth": 1.5,
+   "costs": [
+    30000.0,
+    67500.0,
+    152000.0
+   ],
+   "level_costs_at_100pct": [
+    30000.0,
+    67500.0,
+    152000.0
+   ],
+   "effects": [
+    {
+     "stat": 30,
+     "stat_name": "RobotCapacity",
+     "op": "Add",
+     "per_level": 2.0,
+     "levels": []
+    }
+   ],
+   "requires": "robots",
+   "requires_level": 2,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "buddy_pad",
+   "name": "Finds mat",
+   "description": "More places on the mat where the robot sets down its finds.",
+   "category": "Automation",
+   "sort_order": 76,
+   "max_level": 6,
+   "base_cost": 8000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    8000.0,
+    12000.0,
+    18000.0,
+    27000.0,
+    40500.0,
+    60800.0
+   ],
+   "effects": [
+    {
+     "stat": 59,
+     "stat_name": "BuddyPadPlaces",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": true,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "buddy_bin",
+   "name": "Bigger bin",
+   "description": "The robot holds more pieces before it drives to the furnace.",
+   "category": "Automation",
+   "sort_order": 77,
+   "max_level": 5,
+   "base_cost": 6000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    6000.0,
+    9000.0,
+    13500.0,
+    20200.0,
+    30400.0
+   ],
+   "effects": [
+    {
+     "stat": 61,
+     "stat_name": "BuddyBin",
+     "op": "Add",
+     "per_level": 2.0,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": true,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "buddy_strength",
+   "name": "Robot hydraulics",
+   "description": "The robot lifts heavier pieces, for the deeper layers.",
+   "category": "Automation",
+   "sort_order": 78,
+   "max_level": 3,
+   "base_cost": 15000.0,
+   "cost_growth": 2.6,
+   "costs": [],
+   "level_costs_at_100pct": [
+    15000.0,
+    39000.0,
+    101000.0
+   ],
+   "effects": [
+    {
+     "stat": 63,
+     "stat_name": "BuddyMaxKg",
+     "op": "Multiply",
+     "per_level": 1.9,
+     "levels": []
+    }
+   ],
+   "requires": "buddy_bin",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": true,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "buddy_paint",
+   "name": "Robot paint",
+   "description": "Ten colors for the robot. You choose them in its window.",
+   "category": "Automation",
+   "sort_order": 79,
+   "max_level": 1,
+   "base_cost": 5000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    5000.0
+   ],
+   "effects": [
+    {
+     "stat": 69,
+     "stat_name": "BuddyColors",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": true,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "buddy_scanner",
+   "name": "Stick scanner",
+   "description": "The robot reads USB sticks at the computer itself. A new card in its window.",
+   "category": "Automation",
+   "sort_order": 80,
+   "max_level": 1,
+   "base_cost": 150000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    150000.0
+   ],
+   "effects": [
+    {
+     "stat": 106,
+     "stat_name": "BuddyScanner",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "stick_station",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": true,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "stick_recall",
+   "name": "Stick recall",
+   "description": "Endless room, and every USB stick you can see from above flies in.",
+   "category": "Automation",
+   "sort_order": 120,
+   "max_level": 1,
+   "base_cost": 5000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    5000000.0
+   ],
+   "effects": [
+    {
+     "stat": 132,
+     "stat_name": "StickRecall",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "stick_station_room",
+   "requires_level": 3,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "buddy_turbo",
+   "name": "Turbo scan",
+   "description": "The robot scans four times as fast and cracks encrypted sticks.",
+   "category": "Automation",
+   "sort_order": 121,
+   "max_level": 1,
+   "base_cost": 30000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    30000000.0
+   ],
+   "effects": [
+    {
+     "stat": 133,
+     "stat_name": "BuddyTurbo",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "buddy_scanner",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": true,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "excavator_inferno",
+   "name": "Inferno drones",
+   "description": "Every drone burns scrap in whole patches, with four flamethrowers.",
+   "category": "Automation",
+   "sort_order": 123,
+   "max_level": 1,
+   "base_cost": 100000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    100000000.0
+   ],
+   "effects": [
+    {
+     "stat": 135,
+     "stat_name": "ExcavatorInferno",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "robot_capacity",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "drone_hyper",
+   "name": "Hyper drones",
+   "description": "Every drone is five times as fast and gets five times as much done.",
+   "category": "Automation",
+   "sort_order": 127,
+   "max_level": 1,
+   "base_cost": 500000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    500000000.0
+   ],
+   "effects": [
+    {
+     "stat": 139,
+     "stat_name": "DroneHyper",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "excavator_inferno",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "buddy_hyper",
+   "name": "Hyper scan",
+   "description": "The robot scans twenty times as fast and carries 40 sticks at once.",
+   "category": "Automation",
+   "sort_order": 135,
+   "max_level": 1,
+   "base_cost": 100000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    100000000.0
+   ],
+   "effects": [
+    {
+     "stat": 146,
+     "stat_name": "BuddyHyper",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "buddy_scanner",
+   "requires_level": 1,
+   "also_requires": "buddy_turbo",
+   "needs_robot": true,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "pulse",
+   "name": "X-ray pulse",
+   "description": "[Scan]: Crates glow through the scrap.",
+   "category": "Search",
+   "sort_order": 81,
+   "max_level": 1,
+   "base_cost": 4000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    4000.0
+   ],
+   "effects": [
+    {
+     "stat": 33,
+     "stat_name": "PulseRadius",
+     "op": "Add",
+     "per_level": 8.0,
+     "levels": []
+    },
+    {
+     "stat": 56,
+     "stat_name": "PulseCrate",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "pulse_radius",
+   "name": "Pulse range",
+   "description": "The X-ray pulse reaches further.",
+   "category": "Search",
+   "sort_order": 82,
+   "max_level": 3,
+   "base_cost": 34800.0,
+   "cost_growth": 1.5,
+   "costs": [
+    34800.0,
+    60600.0,
+    106000.0
+   ],
+   "level_costs_at_100pct": [
+    34800.0,
+    60600.0,
+    106000.0
+   ],
+   "effects": [
+    {
+     "stat": 33,
+     "stat_name": "PulseRadius",
+     "op": "Add",
+     "per_level": 4.0,
+     "levels": []
+    }
+   ],
+   "requires": "pulse",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "pulse_cooldown",
+   "name": "Pulse battery",
+   "description": "The X-ray pulse is ready again sooner.",
+   "category": "Search",
+   "sort_order": 83,
+   "max_level": 5,
+   "base_cost": 15000.0,
+   "cost_growth": 1.32,
+   "costs": [],
+   "level_costs_at_100pct": [
+    15000.0,
+    19800.0,
+    26100.0,
+    34500.0,
+    45500.0
+   ],
+   "effects": [
+    {
+     "stat": 34,
+     "stat_name": "PulseCooldown",
+     "op": "Add",
+     "per_level": -2.0,
+     "levels": []
+    }
+   ],
+   "requires": "pulse_radius",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "pulse_stick",
+   "name": "Stick finder",
+   "description": "The X-ray pulse shows USB sticks too. The Bitcoin stick stands out among them.",
+   "category": "Search",
+   "sort_order": 84,
+   "max_level": 1,
+   "base_cost": 1000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    1000000.0
+   ],
+   "effects": [
+    {
+     "stat": 32,
+     "stat_name": "PulseStick",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "pulse_radius",
+   "requires_level": 2,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "pulse_wreck",
+   "name": "Wreck finder",
+   "description": "The X-ray pulse shows wrecks in the heap, three times as far as it reaches otherwise.",
+   "category": "Search",
+   "sort_order": 85,
+   "max_level": 1,
+   "base_cost": 120000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    120000.0
+   ],
+   "effects": [
+    {
+     "stat": 58,
+     "stat_name": "PulseWreck",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "pulse_radius",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "pulse_trophy",
+   "name": "Trophy finder",
+   "description": "The X-ray pulse shows trophies, three times as far as it reaches otherwise.",
+   "category": "Search",
+   "sort_order": 86,
+   "max_level": 1,
+   "base_cost": 40000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    40000.0
+   ],
+   "effects": [
+    {
+     "stat": 92,
+     "stat_name": "PulseTrophy",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "pulse_radius",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "pulse_safe",
+   "name": "Safe finder",
+   "description": "The X-ray pulse also shows safes in range.",
+   "category": "Search",
+   "sort_order": 87,
+   "max_level": 1,
+   "base_cost": 360000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    360000.0
+   ],
+   "effects": [
+    {
+     "stat": 57,
+     "stat_name": "PulseSafe",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "pulse",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "pulse_gold",
+   "name": "Gold finder",
+   "description": "The X-ray pulse also shows golden pieces in range.",
+   "category": "Search",
+   "sort_order": 88,
+   "max_level": 1,
+   "base_cost": 600000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    600000.0
+   ],
+   "effects": [
+    {
+     "stat": 55,
+     "stat_name": "PulseGold",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "pulse_safe",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "scan_ports",
+   "name": "Multi-reader",
+   "description": "One more socket on the computer: it reads several USB sticks at a time.",
+   "category": "Search",
+   "sort_order": 89,
+   "max_level": 3,
+   "base_cost": 4000.0,
+   "cost_growth": 4.0,
+   "costs": [],
+   "level_costs_at_100pct": [
+    4000.0,
+    16000.0,
+    64000.0
+   ],
+   "effects": [
+    {
+     "stat": 70,
+     "stat_name": "ScanPorts",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "hand_sticks",
+   "name": "Stick bundle",
+   "description": "Several USB sticks in your hand, the robot too. They all go in at once.",
+   "category": "Search",
+   "sort_order": 90,
+   "max_level": 3,
+   "base_cost": 3000.0,
+   "cost_growth": 4.0,
+   "costs": [],
+   "level_costs_at_100pct": [
+    3000.0,
+    12000.0,
+    48000.0
+   ],
+   "effects": [
+    {
+     "stat": 71,
+     "stat_name": "HandSticks",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "scan_ports",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "scan_refill",
+   "name": "Stick refill",
+   "description": "The computer takes the next USB stick from your backpack by itself.",
+   "category": "Search",
+   "sort_order": 91,
+   "max_level": 1,
+   "base_cost": 8000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    8000.0
+   ],
+   "effects": [
+    {
+     "stat": 118,
+     "stat_name": "ScanRefill",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "scan_ports",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "scan_luck",
+   "name": "Stick luck",
+   "description": "Fewer empty USB sticks, big wins more often.",
+   "category": "Search",
+   "sort_order": 92,
+   "max_level": 5,
+   "base_cost": 5000.0,
+   "cost_growth": 2.0,
+   "costs": [],
+   "level_costs_at_100pct": [
+    5000.0,
+    10000.0,
+    20000.0,
+    40000.0,
+    80000.0
+   ],
+   "effects": [
+    {
+     "stat": 72,
+     "stat_name": "ScanLuck",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "scan_ports",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "scan_streak",
+   "name": "Scan streak",
+   "description": "Stick after stick at the computer: at the end the bonus multiplies the whole sum.",
+   "category": "Search",
+   "sort_order": 93,
+   "max_level": 5,
+   "base_cost": 6000.0,
+   "cost_growth": 2.2,
+   "costs": [],
+   "level_costs_at_100pct": [
+    6000.0,
+    13200.0,
+    29000.0,
+    63900.0,
+    141000.0
+   ],
+   "effects": [
+    {
+     "stat": 73,
+     "stat_name": "ScanStreakCap",
+     "op": "Add",
+     "per_level": 0.1,
+     "levels": []
+    }
+   ],
+   "requires": "scan_ports",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "loot_auto",
+   "name": "Crate cracker",
+   "description": "Crates and safes around you spring open by themselves, safes without a key.",
+   "category": "Search",
+   "sort_order": 129,
+   "max_level": 1,
+   "base_cost": 25000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    25000000.0
+   ],
+   "effects": [
+    {
+     "stat": 141,
+     "stat_name": "LootAuto",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "pulse_safe",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "factory",
+   "name": "Elevator",
+   "description": "Repairs the elevator to the factory deck. Up there you build with [Build].",
+   "category": "Factory",
+   "sort_order": 94,
+   "max_level": 1,
+   "base_cost": 30000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    30000.0
+   ],
+   "effects": [
+    {
+     "stat": 35,
+     "stat_name": "FactoryAccess",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": null,
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "fab_vault",
+   "name": "Vault",
+   "description": "Build menu: keeps the crane's finds, USB sticks, crates, safes, gold.",
+   "category": "Factory",
+   "sort_order": 95,
+   "max_level": 1,
+   "base_cost": 2000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    2000.0
+   ],
+   "effects": [
+    {
+     "stat": 60,
+     "stat_name": "VaultPlaces",
+     "op": "Add",
+     "per_level": 12.0,
+     "levels": []
+    }
+   ],
+   "requires": "factory",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "fab_vault_room",
+   "name": "Bigger vault",
+   "description": "Every vault has 12 more places. Finds then lie closer together.",
+   "category": "Factory",
+   "sort_order": 96,
+   "max_level": 3,
+   "base_cost": 6000.0,
+   "cost_growth": 2.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    6000.0,
+    15000.0,
+    37500.0
+   ],
+   "effects": [
+    {
+     "stat": 60,
+     "stat_name": "VaultPlaces",
+     "op": "Add",
+     "per_level": 12.0,
+     "levels": []
+    }
+   ],
+   "requires": "fab_vault",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "fab_smelter",
+   "name": "Smelter",
+   "description": "Build menu, metal: melts metal shavings into ingots.",
+   "category": "Factory",
+   "sort_order": 97,
+   "max_level": 1,
+   "base_cost": 8000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    8000.0
+   ],
+   "effects": [
+    {
+     "stat": 43,
+     "stat_name": "FabSmelter",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "factory",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "fab_mill",
+   "name": "Rolling mill",
+   "description": "Build menu, metal: rolls ingots into sheet metal.",
+   "category": "Factory",
+   "sort_order": 98,
+   "max_level": 1,
+   "base_cost": 15000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    15000.0
+   ],
+   "effects": [
+    {
+     "stat": 45,
+     "stat_name": "FabMill",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "fab_smelter",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "fab_former",
+   "name": "Melt press",
+   "description": "Build menu, plastic: melts flakes into plates.",
+   "category": "Factory",
+   "sort_order": 99,
+   "max_level": 1,
+   "base_cost": 6000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    6000.0
+   ],
+   "effects": [
+    {
+     "stat": 44,
+     "stat_name": "FabFormer",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "factory",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "fab_extruder",
+   "name": "Extruder",
+   "description": "Build menu, plastic: draws filament from plates.",
+   "category": "Factory",
+   "sort_order": 100,
+   "max_level": 1,
+   "base_cost": 12000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    12000.0
+   ],
+   "effects": [
+    {
+     "stat": 49,
+     "stat_name": "FabExtruder",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "fab_former",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "fab_refinery",
+   "name": "Refinery",
+   "description": "Build menu, plastic: makes plastic or fuel from full oil drums.",
+   "category": "Factory",
+   "sort_order": 101,
+   "max_level": 1,
+   "base_cost": 60000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    60000.0
+   ],
+   "effects": [
+    {
+     "stat": 127,
+     "stat_name": "FabRefinery",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "fab_former",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "refinery_feed",
+   "name": "Drum feed",
+   "description": "The drum launcher and the miner relays shoot full oil drums into the refinery.",
+   "category": "Factory",
+   "sort_order": 102,
+   "max_level": 1,
+   "base_cost": 50000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    50000.0
+   ],
+   "effects": [
+    {
+     "stat": 128,
+     "stat_name": "RefineryFeed",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "fab_refinery",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "fab_printer",
+   "name": "3D printer",
+   "description": "Build menu, plastic: prints from filament whatever you set.",
+   "category": "Factory",
+   "sort_order": 103,
+   "max_level": 1,
+   "base_cost": 30000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    30000.0
+   ],
+   "effects": [
+    {
+     "stat": 50,
+     "stat_name": "FabPrinter",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "fab_extruder",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "print_items",
+   "name": "Print designs",
+   "description": "One more design for the 3D printer that earns more.",
+   "category": "Factory",
+   "sort_order": 104,
+   "max_level": 2,
+   "base_cost": 40000.0,
+   "cost_growth": 2.0,
+   "costs": [],
+   "level_costs_at_100pct": [
+    40000.0,
+    80000.0
+   ],
+   "effects": [
+    {
+     "stat": 51,
+     "stat_name": "PrintItems",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "fab_printer",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "fab_logistics",
+   "name": "Splitter",
+   "description": "Build menu: splitter, merger and crossing for several lines.",
+   "category": "Factory",
+   "sort_order": 105,
+   "max_level": 1,
+   "base_cost": 4000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    4000.0
+   ],
+   "effects": [
+    {
+     "stat": 42,
+     "stat_name": "FabLogistics",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "factory",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "fab_bridge",
+   "name": "Conveyor bridge",
+   "description": "Build menu: a bridge carries a belt over up to four others.",
+   "category": "Factory",
+   "sort_order": 106,
+   "max_level": 1,
+   "base_cost": 6000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    6000.0
+   ],
+   "effects": [
+    {
+     "stat": 117,
+     "stat_name": "FabBridge",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "fab_logistics",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "fab_belt_speed",
+   "name": "Factory belts",
+   "description": "The belts on the deck run faster.",
+   "category": "Factory",
+   "sort_order": 107,
+   "max_level": 5,
+   "base_cost": 4000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    4000.0,
+    6000.0,
+    9000.0,
+    13500.0,
+    20200.0
+   ],
+   "effects": [
+    {
+     "stat": 37,
+     "stat_name": "FactoryBeltSpeed",
+     "op": "Percent",
+     "per_level": 0.2,
+     "levels": []
+    }
+   ],
+   "requires": "fab_logistics",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "fab_machine_speed",
+   "name": "Machine speed",
+   "description": "All machines of the factory work faster.",
+   "category": "Factory",
+   "sort_order": 108,
+   "max_level": 2,
+   "base_cost": 15000.0,
+   "cost_growth": 1.5,
+   "costs": [
+    15000.0,
+    33750.0
+   ],
+   "level_costs_at_100pct": [
+    15000.0,
+    33800.0
+   ],
+   "effects": [
+    {
+     "stat": 38,
+     "stat_name": "FactoryMachineTime",
+     "op": "Table",
+     "per_level": 0.0,
+     "levels": [
+      -0.3333333,
+      -0.5
+     ]
+    }
+   ],
+   "requires": "fab_belt_speed",
+   "requires_level": 2,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "fab_assembly",
+   "name": "Assembly plant",
+   "description": "Build menu: builds the Mini-Bot's body.",
+   "category": "Factory",
+   "sort_order": 109,
+   "max_level": 2,
+   "base_cost": 55000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    55000.0,
+    82500.0
+   ],
+   "effects": [
+    {
+     "stat": 46,
+     "stat_name": "FabAssembly",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "fab_mill",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "fab_forge",
+   "name": "Tool forge",
+   "description": "Build menu: makes the Maw, the ultimate vacuum, out of goods of the factory.",
+   "category": "Factory",
+   "sort_order": 110,
+   "max_level": 1,
+   "base_cost": 5000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    5000.0
+   ],
+   "effects": [
+    {
+     "stat": 112,
+     "stat_name": "FabForge",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "fab_mill",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "fab_colossus",
+   "name": "Scrap Colossus",
+   "description": "The tool forge also builds the Scrap Colossus, which sucks up the heap on its own.",
+   "category": "Factory",
+   "sort_order": 111,
+   "max_level": 1,
+   "base_cost": 10000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    10000000.0
+   ],
+   "effects": [
+    {
+     "stat": 113,
+     "stat_name": "FabColossus",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "fab_forge",
+   "requires_level": 1,
+   "also_requires": "fab_hightech",
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "fab_hightech",
+   "name": "Device plant",
+   "description": "Build menu: builds a device from three parts.",
+   "category": "Factory",
+   "sort_order": 112,
+   "max_level": 3,
+   "base_cost": 60000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    60000.0,
+    90000.0,
+    135000.0
+   ],
+   "effects": [
+    {
+     "stat": 47,
+     "stat_name": "FabHightech",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "fab_assembly",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "crane_speed",
+   "name": "Crane speed",
+   "description": "The cranes fetch supplies faster.",
+   "category": "Factory",
+   "sort_order": 113,
+   "max_level": 5,
+   "base_cost": 4000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    4000.0,
+    6000.0,
+    9000.0,
+    13500.0,
+    20200.0
+   ],
+   "effects": [
+    {
+     "stat": 41,
+     "stat_name": "CraneSeconds",
+     "op": "Table",
+     "per_level": 0.0,
+     "levels": [
+      -0.8333335,
+      -1.5,
+      -2.0454545,
+      -2.5,
+      -2.8846154
+     ]
+    }
+   ],
+   "requires": "factory",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "deck_zone",
+   "name": "Deck section",
+   "description": "Opens the next section of the deck for building.",
+   "category": "Factory",
+   "sort_order": 114,
+   "max_level": 12,
+   "base_cost": 10000.0,
+   "cost_growth": 1.3,
+   "costs": [],
+   "level_costs_at_100pct": [
+    10000.0,
+    13000.0,
+    16900.0,
+    22000.0,
+    28600.0,
+    37100.0,
+    48300.0,
+    62700.0,
+    81600.0,
+    106000.0,
+    138000.0,
+    179000.0
+   ],
+   "effects": [
+    {
+     "stat": 36,
+     "stat_name": "DeckZones",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "crane_speed",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "crane_count",
+   "name": "Crane license",
+   "description": "One more crane may stand on the deck.",
+   "category": "Factory",
+   "sort_order": 115,
+   "max_level": 5,
+   "base_cost": 8000.0,
+   "cost_growth": 1.7,
+   "costs": [],
+   "level_costs_at_100pct": [
+    8000.0,
+    13600.0,
+    23100.0,
+    39300.0,
+    66800.0
+   ],
+   "effects": [
+    {
+     "stat": 39,
+     "stat_name": "CraneCount",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "deck_zone",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "crane_reach",
+   "name": "Crane cable",
+   "description": "The cranes may dig 4 m deeper: there is more metal down there.",
+   "category": "Factory",
+   "sort_order": 116,
+   "max_level": 1,
+   "base_cost": 20000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    20000.0
+   ],
+   "effects": [
+    {
+     "stat": 40,
+     "stat_name": "CraneLayers",
+     "op": "Add",
+     "per_level": 4.0,
+     "levels": []
+    }
+   ],
+   "requires": "crane_speed",
+   "requires_level": 2,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "crane_filter",
+   "name": "Crane filter",
+   "description": "A crane fetches only metal or only plastic and puts the rest aside.",
+   "category": "Factory",
+   "sort_order": 117,
+   "max_level": 1,
+   "base_cost": 30000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    30000.0
+   ],
+   "effects": [
+    {
+     "stat": 64,
+     "stat_name": "CraneFilter",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "crane_count",
+   "requires_level": 2,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "vault_sticks",
+   "name": "Stick dispatch",
+   "description": "The vault shoots its USB sticks into the stick station, however far away.",
+   "category": "Factory",
+   "sort_order": 119,
+   "max_level": 1,
+   "base_cost": 25000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    25000.0
+   ],
+   "effects": [
+    {
+     "stat": 130,
+     "stat_name": "VaultSticks",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "fab_vault",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "crane_deep",
+   "name": "Deep crane cable",
+   "description": "The cranes dig down to 28 m.",
+   "category": "Factory",
+   "sort_order": 133,
+   "max_level": 3,
+   "base_cost": 60000.0,
+   "cost_growth": 1.5,
+   "costs": [
+    60000.0,
+    250000.0,
+    600000.0
+   ],
+   "level_costs_at_100pct": [
+    60000.0,
+    250000.0,
+    600000.0
+   ],
+   "effects": [
+    {
+     "stat": 40,
+     "stat_name": "CraneLayers",
+     "op": "Table",
+     "per_level": 0.0,
+     "levels": [
+      15.0,
+      39.0,
+      85.0
+     ]
+    }
+   ],
+   "requires": "crane_reach",
+   "requires_level": 1,
+   "also_requires": null,
+   "needs_robot": false,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  }
+ ],
+ "buildings": [
+  {
+   "id": "assembly",
+   "name": "Assembly plant",
+   "description": "Builds the Mini-Bot's body or head from metal and a printed part. Inputs on the left and right.",
+   "kind": "Assembler",
+   "machine": "Assembly",
+   "sort_order": 15,
+   "menu_group": "Combined",
+   "size_x": 3,
+   "size_z": 3,
+   "cost": 35000.0,
+   "requires": "fab_assembly",
+   "needs_maxed": [],
+   "seconds": 15.0,
+   "value_factor": 1.0,
+   "height": 2.6
+  },
+  {
+   "id": "belt",
+   "name": "Conveyor belt",
+   "description": "Carries goods one meter on. Hold and drag to lay a whole stretch.",
+   "kind": "Belt",
+   "machine": "None",
+   "sort_order": 0,
+   "menu_group": "Belts",
+   "size_x": 1,
+   "size_z": 1,
+   "cost": 15.0,
+   "requires": null,
+   "needs_maxed": [],
+   "seconds": 1.0,
+   "value_factor": 1.0,
+   "height": 0.3
+  },
+  {
+   "id": "bridge",
+   "name": "Conveyor bridge",
+   "description": "Carries a belt over up to four others. Build the on-ramp first, then the off-ramp on the other side.",
+   "kind": "Bridge",
+   "machine": "None",
+   "sort_order": 5,
+   "menu_group": "Belts",
+   "size_x": 1,
+   "size_z": 1,
+   "cost": 500.0,
+   "requires": "fab_bridge",
+   "needs_maxed": [],
+   "seconds": 1.0,
+   "value_factor": 1.0,
+   "height": 2.95
+  },
+  {
+   "id": "crane",
+   "name": "Crane",
+   "description": "Fetches scrap from the heap beside the deck by itself and sets it down in front of itself.",
+   "kind": "Crane",
+   "machine": "None",
+   "sort_order": 6,
+   "menu_group": "Supply",
+   "size_x": 3,
+   "size_z": 2,
+   "cost": 3000.0,
+   "requires": null,
+   "needs_maxed": [],
+   "seconds": 1.0,
+   "value_factor": 1.0,
+   "height": 2.2
+  },
+  {
+   "id": "crossing",
+   "name": "Crossing",
+   "description": "Two belts cross without mixing.",
+   "kind": "Crossing",
+   "machine": "None",
+   "sort_order": 4,
+   "menu_group": "Belts",
+   "size_x": 1,
+   "size_z": 1,
+   "cost": 300.0,
+   "requires": "fab_logistics",
+   "needs_maxed": [],
+   "seconds": 1.0,
+   "value_factor": 1.0,
+   "height": 0.5
+  },
+  {
+   "id": "extruder",
+   "name": "Extruder",
+   "description": "Draws filament for the 3D printer from plastic plates.",
+   "kind": "Machine",
+   "machine": "Extruder",
+   "sort_order": 13,
+   "menu_group": "Plastic",
+   "size_x": 2,
+   "size_z": 2,
+   "cost": 8000.0,
+   "requires": "fab_extruder",
+   "needs_maxed": [],
+   "seconds": 7.5,
+   "value_factor": 1.2,
+   "height": 1.9
+  },
+  {
+   "id": "forge",
+   "name": "Tool forge",
+   "description": "Builds the ultimate vacuum from factory goods, for you to put together. Inputs left, right and back.",
+   "kind": "Forge",
+   "machine": "None",
+   "sort_order": 17,
+   "menu_group": "Tool",
+   "size_x": 3,
+   "size_z": 3,
+   "cost": 5000.0,
+   "requires": "fab_forge",
+   "needs_maxed": [],
+   "seconds": 1.0,
+   "value_factor": 1.0,
+   "height": 2.6
+  },
+  {
+   "id": "former",
+   "name": "Melt press",
+   "description": "Melts plastic flakes and presses them into plates.",
+   "kind": "Machine",
+   "machine": "Former",
+   "sort_order": 12,
+   "menu_group": "Plastic",
+   "size_x": 2,
+   "size_z": 2,
+   "cost": 5000.0,
+   "requires": "fab_former",
+   "needs_maxed": [],
+   "seconds": 3.75,
+   "value_factor": 1.3,
+   "height": 2.3
+  },
+  {
+   "id": "hightech",
+   "name": "Device plant",
+   "description": "Builds a device from three parts: the most valuable thing there is. Inputs on the left, right and back.",
+   "kind": "Assembler",
+   "machine": "Hightech",
+   "sort_order": 16,
+   "menu_group": "Combined",
+   "size_x": 3,
+   "size_z": 3,
+   "cost": 50000.0,
+   "requires": "fab_hightech",
+   "needs_maxed": [],
+   "seconds": 15.0,
+   "value_factor": 1.0,
+   "height": 2.8
+  },
+  {
+   "id": "merger",
+   "name": "Merger",
+   "description": "Brings goods from behind, left and right onto one belt ahead, taking turns.",
+   "kind": "Merger",
+   "machine": "None",
+   "sort_order": 3,
+   "menu_group": "Belts",
+   "size_x": 1,
+   "size_z": 1,
+   "cost": 250.0,
+   "requires": "fab_logistics",
+   "needs_maxed": [],
+   "seconds": 1.0,
+   "value_factor": 1.0,
+   "height": 0.5
+  },
+  {
+   "id": "mill",
+   "name": "Rolling mill",
+   "description": "Rolls metal ingots into sheet metal.",
+   "kind": "Machine",
+   "machine": "Mill",
+   "sort_order": 11,
+   "menu_group": "Metal",
+   "size_x": 2,
+   "size_z": 2,
+   "cost": 10000.0,
+   "requires": "fab_mill",
+   "needs_maxed": [],
+   "seconds": 7.5,
+   "value_factor": 1.8,
+   "height": 1.9
+  },
+  {
+   "id": "printer",
+   "name": "3D printer",
+   "description": "Prints from filament whatever you set on the machine. More designs are sold in the shop.",
+   "kind": "Machine",
+   "machine": "Printer",
+   "sort_order": 14,
+   "menu_group": "Plastic",
+   "size_x": 2,
+   "size_z": 2,
+   "cost": 20000.0,
+   "requires": "fab_printer",
+   "needs_maxed": [],
+   "seconds": 7.5,
+   "value_factor": 1.1,
+   "height": 2.2
+  },
+  {
+   "id": "refinery",
+   "name": "Refinery",
+   "description": "Makes plastic or fuel from oil. Pour in oil drums with [Interact], each one lasts an hour.",
+   "kind": "Refinery",
+   "machine": "None",
+   "sort_order": 18,
+   "menu_group": "Plastic",
+   "size_x": 3,
+   "size_z": 3,
+   "cost": 40000.0,
+   "requires": "fab_refinery",
+   "needs_maxed": [],
+   "seconds": 3.75,
+   "value_factor": 1.5,
+   "height": 3.2
+  },
+  {
+   "id": "seller",
+   "name": "Loading dock",
+   "description": "Sells everything that arrives. The further processed, the more it pays.",
+   "kind": "Seller",
+   "machine": "None",
+   "sort_order": 7,
+   "menu_group": "Sales",
+   "size_x": 2,
+   "size_z": 2,
+   "cost": 600.0,
+   "requires": null,
+   "needs_maxed": [],
+   "seconds": 1.0,
+   "value_factor": 1.0,
+   "height": 1.6
+  },
+  {
+   "id": "shredder",
+   "name": "Shredder",
+   "description": "Grinds metal or plastic into granules. Which of the two, you set on the machine.",
+   "kind": "Machine",
+   "machine": "Shredder",
+   "sort_order": 9,
+   "menu_group": "Both lines",
+   "size_x": 2,
+   "size_z": 2,
+   "cost": 2000.0,
+   "requires": null,
+   "needs_maxed": [],
+   "seconds": 7.5,
+   "value_factor": 1.5,
+   "height": 1.9
+  },
+  {
+   "id": "smelter",
+   "name": "Smelter",
+   "description": "Melts metal shavings into ingots.",
+   "kind": "Machine",
+   "machine": "Smelter",
+   "sort_order": 10,
+   "menu_group": "Metal",
+   "size_x": 2,
+   "size_z": 2,
+   "cost": 6000.0,
+   "requires": "fab_smelter",
+   "needs_maxed": [],
+   "seconds": 3.75,
+   "value_factor": 2.0,
+   "height": 2.4
+  },
+  {
+   "id": "sorter",
+   "name": "Sorting gate",
+   "description": "Sends every category its own way: straight on, left or right. Belongs in front of every shredder.",
+   "kind": "Sorter",
+   "machine": "None",
+   "sort_order": 1,
+   "menu_group": "Belts",
+   "size_x": 1,
+   "size_z": 1,
+   "cost": 400.0,
+   "requires": null,
+   "needs_maxed": [],
+   "seconds": 1.0,
+   "value_factor": 1.0,
+   "height": 0.9
+  },
+  {
+   "id": "splitter",
+   "name": "Splitter",
+   "description": "Passes goods on in turn: ahead, right and left.",
+   "kind": "Splitter",
+   "machine": "None",
+   "sort_order": 2,
+   "menu_group": "Belts",
+   "size_x": 1,
+   "size_z": 1,
+   "cost": 250.0,
+   "requires": "fab_logistics",
+   "needs_maxed": [],
+   "seconds": 1.0,
+   "value_factor": 1.0,
+   "height": 0.5
+  },
+  {
+   "id": "vault",
+   "name": "Vault",
+   "description": "Lets everything through but keeps the crane's finds: USB sticks, crates, safes, gold. Take them out with [Interact].",
+   "kind": "Vault",
+   "machine": "None",
+   "sort_order": 8,
+   "menu_group": "Finds",
+   "size_x": 2,
+   "size_z": 2,
+   "cost": 1000.0,
+   "requires": "fab_vault",
+   "needs_maxed": [],
+   "seconds": 1.0,
+   "value_factor": 1.0,
+   "height": 1.9
+  }
+ ],
+ "products": [
+  {
+   "id": "build_body",
+   "name": "Body",
+   "stage": 4,
+   "group": "Mixed",
+   "variant": 0,
+   "seconds": 15.0,
+   "price": 480.0,
+   "unlock_stat": 46,
+   "unlock_level": 0,
+   "inputs": [
+    "ingot",
+    "print_tracks"
+   ]
+  },
+  {
+   "id": "build_head",
+   "name": "Head",
+   "stage": 4,
+   "group": "Mixed",
+   "variant": 1,
+   "seconds": 15.0,
+   "price": 520.0,
+   "unlock_stat": 46,
+   "unlock_level": 1,
+   "inputs": [
+    "sheet",
+    "print_eyes"
+   ]
+  },
+  {
+   "id": "chips",
+   "name": "Metal shavings",
+   "stage": 1,
+   "group": "Metal",
+   "variant": 0,
+   "seconds": 0.0,
+   "price": 0.0,
+   "unlock_stat": 0,
+   "unlock_level": 0,
+   "inputs": []
+  },
+  {
+   "id": "device_arcade",
+   "name": "Arcade machine",
+   "stage": 5,
+   "group": "Mixed",
+   "variant": 1,
+   "seconds": 15.0,
+   "price": 1500.0,
+   "unlock_stat": 47,
+   "unlock_level": 1,
+   "inputs": [
+    "build_head",
+    "plate",
+    "sheet"
+   ]
+  },
+  {
+   "id": "device_digger",
+   "name": "Mini excavator",
+   "stage": 5,
+   "group": "Mixed",
+   "variant": 0,
+   "seconds": 15.0,
+   "price": 1400.0,
+   "unlock_stat": 47,
+   "unlock_level": 0,
+   "inputs": [
+    "build_body",
+    "sheet",
+    "ingot"
+   ]
+  },
+  {
+   "id": "device_minibot",
+   "name": "Mini-Bot",
+   "stage": 5,
+   "group": "Mixed",
+   "variant": 2,
+   "seconds": 15.0,
+   "price": 2800.0,
+   "unlock_stat": 47,
+   "unlock_level": 2,
+   "inputs": [
+    "build_head",
+    "build_body",
+    "sheet"
+   ]
+  },
+  {
+   "id": "filament",
+   "name": "Filament",
+   "stage": 3,
+   "group": "Plastic",
+   "variant": 0,
+   "seconds": 0.0,
+   "price": 0.0,
+   "unlock_stat": 0,
+   "unlock_level": 0,
+   "inputs": []
+  },
+  {
+   "id": "flakes",
+   "name": "Plastic flakes",
+   "stage": 1,
+   "group": "Plastic",
+   "variant": 0,
+   "seconds": 0.0,
+   "price": 0.0,
+   "unlock_stat": 0,
+   "unlock_level": 0,
+   "inputs": []
+  },
+  {
+   "id": "fuel",
+   "name": "Fuel canister",
+   "stage": 3,
+   "group": "Rest",
+   "variant": 0,
+   "seconds": 0.0,
+   "price": 160.0,
+   "unlock_stat": 0,
+   "unlock_level": 0,
+   "inputs": []
+  },
+  {
+   "id": "ingot",
+   "name": "Metal ingots",
+   "stage": 2,
+   "group": "Metal",
+   "variant": 0,
+   "seconds": 0.0,
+   "price": 0.0,
+   "unlock_stat": 0,
+   "unlock_level": 0,
+   "inputs": []
+  },
+  {
+   "id": "plate",
+   "name": "Plastic plates",
+   "stage": 2,
+   "group": "Plastic",
+   "variant": 0,
+   "seconds": 0.0,
+   "price": 0.0,
+   "unlock_stat": 0,
+   "unlock_level": 0,
+   "inputs": []
+  },
+  {
+   "id": "print_duck",
+   "name": "Rubber duck",
+   "stage": 4,
+   "group": "Plastic",
+   "variant": 0,
+   "seconds": 7.5,
+   "price": 140.0,
+   "unlock_stat": 51,
+   "unlock_level": 0,
+   "inputs": []
+  },
+  {
+   "id": "print_eyes",
+   "name": "Robot eyes",
+   "stage": 4,
+   "group": "Plastic",
+   "variant": 4,
+   "seconds": 7.5,
+   "price": 120.0,
+   "unlock_stat": 46,
+   "unlock_level": 1,
+   "inputs": []
+  },
+  {
+   "id": "print_piggy",
+   "name": "Piggy bank",
+   "stage": 4,
+   "group": "Plastic",
+   "variant": 2,
+   "seconds": 7.5,
+   "price": 200.0,
+   "unlock_stat": 51,
+   "unlock_level": 2,
+   "inputs": []
+  },
+  {
+   "id": "print_rocket",
+   "name": "Toy rocket",
+   "stage": 4,
+   "group": "Plastic",
+   "variant": 1,
+   "seconds": 7.5,
+   "price": 170.0,
+   "unlock_stat": 51,
+   "unlock_level": 1,
+   "inputs": []
+  },
+  {
+   "id": "print_tracks",
+   "name": "Tracks",
+   "stage": 4,
+   "group": "Plastic",
+   "variant": 3,
+   "seconds": 7.5,
+   "price": 120.0,
+   "unlock_stat": 46,
+   "unlock_level": 0,
+   "inputs": []
+  },
+  {
+   "id": "sheet",
+   "name": "Sheet metal",
+   "stage": 3,
+   "group": "Metal",
+   "variant": 0,
+   "seconds": 0.0,
+   "price": 0.0,
+   "unlock_stat": 0,
+   "unlock_level": 0,
+   "inputs": []
+  }
+ ],
+ "materials": [
+  {
+   "id": "aluminium",
+   "name": "Aluminium",
+   "category": "Metal",
+   "value_per_kg": 2.0
+  },
+  {
+   "id": "appliance",
+   "name": "Elektrogerät",
+   "category": "Metal",
+   "value_per_kg": 1.5
+  },
+  {
+   "id": "brass",
+   "name": "Messing",
+   "category": "Metal",
+   "value_per_kg": 3.5
+  },
+  {
+   "id": "bronze",
+   "name": "Bronze",
+   "category": "Metal",
+   "value_per_kg": 4.0
+  },
+  {
+   "id": "cardboard",
+   "name": "Pappe",
+   "category": "Paper",
+   "value_per_kg": 0.6
+  },
+  {
+   "id": "ceramic",
+   "name": "Keramik",
+   "category": "Stone",
+   "value_per_kg": 1.2
+  },
+  {
+   "id": "concrete",
+   "name": "Beton",
+   "category": "Stone",
+   "value_per_kg": 0.8
+  },
+  {
+   "id": "copper",
+   "name": "Kupfer",
+   "category": "Metal",
+   "value_per_kg": 5.0
+  },
+  {
+   "id": "crude",
+   "name": "Rohöl",
+   "category": "Metal",
+   "value_per_kg": 1.0
+  },
+  {
+   "id": "electronics",
+   "name": "Elektronik",
+   "category": "Electronics",
+   "value_per_kg": 70.0
+  },
+  {
+   "id": "glass",
+   "name": "Glas",
+   "category": "Glass",
+   "value_per_kg": 0.8
+  },
+  {
+   "id": "gold",
+   "name": "Gold",
+   "category": "Precious",
+   "value_per_kg": 600.0
+  },
+  {
+   "id": "machine",
+   "name": "Maschinenteile",
+   "category": "Metal",
+   "value_per_kg": 1.6
+  },
+  {
+   "id": "plastic",
+   "name": "Plastik",
+   "category": "Plastic",
+   "value_per_kg": 1.0
+  },
+  {
+   "id": "pressmetal",
+   "name": "Pressmetall",
+   "category": "Metal",
+   "value_per_kg": 2.0
+  },
+  {
+   "id": "rubber",
+   "name": "Gummi",
+   "category": "Rubber",
+   "value_per_kg": 0.8
+  },
+  {
+   "id": "smallscrap",
+   "name": "Small scrap",
+   "category": "Metal",
+   "value_per_kg": 0.1
+  },
+  {
+   "id": "steel",
+   "name": "Stahl",
+   "category": "Metal",
+   "value_per_kg": 1.0
+  },
+  {
+   "id": "stone",
+   "name": "Stein",
+   "category": "Stone",
+   "value_per_kg": 1.0
+  },
+  {
+   "id": "tin",
+   "name": "Sheet metal",
+   "category": "Metal",
+   "value_per_kg": 1.2
+  },
+  {
+   "id": "wood",
+   "name": "Holz",
+   "category": "Wood",
+   "value_per_kg": 0.6
+  }
+ ],
+ "factory": {
+  "sim": {
+   "size_x": 76,
+   "size_z": 45,
+   "max_step": 0.05,
+   "max_substeps": 10,
+   "pass_seconds": 0.4,
+   "crane_grab_phase": 0.45,
+   "crane_drop_start": 0.5,
+   "crane_min_period": 0.5,
+   "crane_starved_retry": 1.0,
+   "vault_pass_seconds": 0.6,
+   "bridge_max_gap": 4,
+   "refinery_tank": 3,
+   "refinery_loads_per_drum": 960,
+   "fuel_seconds": 15.0,
+   "fuel_per_drum": 240,
+   "refinery_min_seconds": 0.2,
+   "forge_seconds": 0.6,
+   "forge_min_seconds": 0.05,
+   "raw_value": 30.0,
+   "fuel_value": 160.0,
+   "default_settings": {
+    "belt_speed": 1.5,
+    "machine_time": 1.0,
+    "crane_seconds": 12.0,
+    "vault_places": 12
+   },
+   "settings_from_stats": {
+    "belt_speed": 37,
+    "machine_time": 38,
+    "crane_seconds": 41,
+    "vault_places": 60,
+    "vault_places_fallback": 12
+   },
+   "dir_x": [
+    0,
+    1,
+    0,
+    -1
+   ],
+   "dir_z": [
+    1,
+    0,
+    -1,
+    0
+   ],
+   "sorter_default_setting": 280,
+   "sorter_marker_bit": 256
+  },
+  "deck": {
+   "start_min_x": 30,
+   "start_max_x": 46,
+   "zone_width": 10,
+   "zone_split_z": 22,
+   "zone_count": 12,
+   "deck_zones_stat": 36,
+   "landing": {
+    "x0": 41,
+    "x1": 43,
+    "z0": 0,
+    "z1": 1
+   },
+   "world_min_x": -38,
+   "world_min_z": 9,
+   "masts_world": {
+    "corners": [
+     [
+      -37.7,
+      9.3
+     ],
+     [
+      37.7,
+      9.3
+     ],
+     [
+      -37.7,
+      53.7
+     ],
+     [
+      37.7,
+      53.7
+     ]
+    ],
+    "north_z": 53.7,
+    "north_x": [
+     -25.0,
+     -12.5,
+     0.0,
+     12.5,
+     25.0
+    ],
+    "south_z": 9.3,
+    "south_x": [
+     -25.0,
+     -9.0,
+     9.0,
+     25.0
+    ],
+    "foot": 0.16,
+    "confidence": "corners verified; inner x values from metadata pattern match"
+   }
+  },
+  "placement": {
+   "factory_access_stat": 35,
+   "crane_count_stat": 39,
+   "max_forges": 1,
+   "crane_max_edge_distance": 8.0,
+   "crane_min_spacing": 9.99,
+   "crane_south_edge_min_abs_x": 15.0,
+   "fits_under_bridge": [
+    "Belt",
+    "Splitter",
+    "Sorter",
+    "Crossing",
+    "Merger"
+   ],
+   "replaceable_on_belt": [
+    "Splitter",
+    "Sorter",
+    "Crossing",
+    "Merger"
+   ],
+   "demolish_refund": 1.0
+  },
+  "crane_feed": {
+   "crane_layers_stat": 40,
+   "crane_filter_stat": 64,
+   "ground_y": 98,
+   "depth_clamp": [
+    2,
+    98
+   ],
+   "jib_reach": 27.0,
+   "pit_offset": 9.0,
+   "layer_floor_cell_y": [
+    92,
+    82,
+    70,
+    58,
+    46,
+    34,
+    22,
+    0
+   ]
+  },
+  "economy": {
+   "furnace_efficiency_stat": 20,
+   "price_percent_range": [
+    100,
+    400
+   ]
+  },
+  "machine_recipes": {
+   "Shredder": {
+    "in_stage": 0,
+    "in_group": "by_setting",
+    "setting_groups": [
+     "Metal",
+     "Plastic"
+    ]
+   },
+   "Smelter": {
+    "in_stage": 1,
+    "in_group": "Metal"
+   },
+   "Former": {
+    "in_stage": 1,
+    "in_group": "Plastic"
+   },
+   "Mill": {
+    "in_stage": 2,
+    "in_group": "Metal"
+   },
+   "Extruder": {
+    "in_stage": 2,
+    "in_group": "Plastic"
+   },
+   "Printer": {
+    "in_stage": 3,
+    "in_group": "Plastic"
+   }
+  },
+  "job_lists": {
+   "Printer": [
+    {
+     "product": "print_duck",
+     "seconds": 7.5,
+     "price": 140.0,
+     "inputs": []
+    },
+    {
+     "product": "print_rocket",
+     "seconds": 7.5,
+     "price": 170.0,
+     "inputs": []
+    },
+    {
+     "product": "print_piggy",
+     "seconds": 7.5,
+     "price": 200.0,
+     "inputs": []
+    },
+    {
+     "product": "print_tracks",
+     "seconds": 7.5,
+     "price": 120.0,
+     "inputs": []
+    },
+    {
+     "product": "print_eyes",
+     "seconds": 7.5,
+     "price": 120.0,
+     "inputs": []
+    }
+   ],
+   "Assembly": [
+    {
+     "product": "build_body",
+     "seconds": 15.0,
+     "price": 480.0,
+     "inputs": [
+      {
+       "stage": 2,
+       "group": "Metal",
+       "variant": 0,
+       "product": "ingot"
+      },
+      {
+       "stage": 4,
+       "group": "Plastic",
+       "variant": 3,
+       "product": "print_tracks"
+      }
+     ]
+    },
+    {
+     "product": "build_head",
+     "seconds": 15.0,
+     "price": 520.0,
+     "inputs": [
+      {
+       "stage": 3,
+       "group": "Metal",
+       "variant": 0,
+       "product": "sheet"
+      },
+      {
+       "stage": 4,
+       "group": "Plastic",
+       "variant": 4,
+       "product": "print_eyes"
+      }
+     ]
+    }
+   ],
+   "Hightech": [
+    {
+     "product": "device_digger",
+     "seconds": 15.0,
+     "price": 1400.0,
+     "inputs": [
+      {
+       "stage": 4,
+       "group": "Mixed",
+       "variant": 0,
+       "product": "build_body"
+      },
+      {
+       "stage": 3,
+       "group": "Metal",
+       "variant": 0,
+       "product": "sheet"
+      },
+      {
+       "stage": 2,
+       "group": "Metal",
+       "variant": 0,
+       "product": "ingot"
+      }
+     ]
+    },
+    {
+     "product": "device_arcade",
+     "seconds": 15.0,
+     "price": 1500.0,
+     "inputs": [
+      {
+       "stage": 4,
+       "group": "Mixed",
+       "variant": 1,
+       "product": "build_head"
+      },
+      {
+       "stage": 2,
+       "group": "Plastic",
+       "variant": 0,
+       "product": "plate"
+      },
+      {
+       "stage": 3,
+       "group": "Metal",
+       "variant": 0,
+       "product": "sheet"
+      }
+     ]
+    },
+    {
+     "product": "device_minibot",
+     "seconds": 15.0,
+     "price": 2800.0,
+     "inputs": [
+      {
+       "stage": 4,
+       "group": "Mixed",
+       "variant": 1,
+       "product": "build_head"
+      },
+      {
+       "stage": 4,
+       "group": "Mixed",
+       "variant": 0,
+       "product": "build_body"
+      },
+      {
+       "stage": 3,
+       "group": "Metal",
+       "variant": 0,
+       "product": "sheet"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

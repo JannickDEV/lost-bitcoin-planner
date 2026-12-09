@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest an idea for the planner
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please keep spoilers (names of late-game content) out of the title.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: The problem or situation, not just the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else?
