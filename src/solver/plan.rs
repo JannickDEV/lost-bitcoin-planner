@@ -16,6 +16,8 @@ use crate::sim::drones::DroneModel;
 use crate::sim::RawMix;
 use serde::Serialize;
 
+use super::goals;
+
 pub const CAT_METAL: usize = 0;
 pub const CAT_PLASTIC: usize = 1;
 pub const CAT_REST: usize = 2;
@@ -34,6 +36,12 @@ pub enum Objective {
     Scrap,
     /// Best return on investment inside the budget (and next-upgrade payback).
     Roi,
+    /// Catch as many finds as possible in vaults (then coins).
+    Finds,
+    /// Make as many assembled parts as possible (then coins).
+    Assembly,
+    /// Finish the tool forge's current stage as fast as possible (then coins).
+    Forge,
 }
 
 impl Objective {
@@ -42,6 +50,58 @@ impl Objective {
             Objective::Coins => "Max Coins/s",
             Objective::Scrap => "Max Scrap Throughput/s",
             Objective::Roi => "Best ROI / Next-Upgrade Payback",
+            Objective::Finds => "Catch Finds",
+            Objective::Assembly => "Max Assembled Parts",
+            Objective::Forge => "Fill the Tool Forge",
+        }
+    }
+}
+
+/// What happens to assembly plants in the plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum AssemblyGoal {
+    Off,
+    /// Use one when it helps the objective.
+    Auto,
+    /// Require this assembly job.
+    Job(usize),
+}
+
+/// What refineries make.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum RefineryMode {
+    /// Pick the best product for the objective.
+    Auto,
+    /// Granulate, processed further by the plastic chain where that pays.
+    Granulate,
+    /// Fuel drums for sale.
+    Fuel,
+}
+
+/// Goals beyond the objective. Each only applies when the machine it needs is unlocked.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Goals {
+    /// Put a vault in front of every seller that receives Rest scrap from unfiltered cranes.
+    pub catch_finds: bool,
+    /// Vault places for at least this many hours of finds (more vaults behind a splitter).
+    pub vault_hours: f64,
+    pub assembly: AssemblyGoal,
+    /// Tap lines whose product the tool forge's current stage still needs.
+    pub forge: bool,
+    /// Number of refineries to run (0 = none).
+    pub refineries: usize,
+    pub refinery_mode: RefineryMode,
+}
+
+impl Default for Goals {
+    fn default() -> Self {
+        Goals {
+            catch_finds: true,
+            vault_hours: 4.0,
+            assembly: AssemblyGoal::Auto,
+            forge: false,
+            refineries: 0,
+            refinery_mode: RefineryMode::Auto,
         }
     }
 }
@@ -67,6 +127,12 @@ pub struct Rates {
     /// Share of a filtered crane's lifts that match its filter (the rest is put aside). This is a
     /// property of the heap around the crane, not a game constant; 1.0 = matching scrap on top.
     pub filter_hit: f64,
+    /// Finds per crane lift (see `goals::FindModel`).
+    pub finds_per_lift: f64,
+    /// Tool forge acceptance state (None = no forge goal / nothing needed).
+    pub forge_line: Option<goals::ForgeLine>,
+    /// Refineries never run dry (drums arrive automatically).
+    pub refinery_fed: bool,
 }
 
 impl Rates {
@@ -100,6 +166,19 @@ impl Rates {
                 })
                 .unwrap_or_default(),
             filter_hit: 1.0,
+            finds_per_lift: goals::find_model(data, stats).per_lift,
+            forge_line: goals::forge_target(data, prog, st, stats).map(|t| t.line),
+            refinery_fed: goals::refinery_fed(stats),
+        }
+    }
+
+    /// Share of Rest lifts that are finds for the synthetic crane feed.
+    pub fn find_share(&self) -> f64 {
+        let rest = self.mix.normalized()[2];
+        if rest > 1e-12 {
+            (self.finds_per_lift / rest).min(1.0)
+        } else {
+            0.0
         }
     }
 
@@ -157,6 +236,14 @@ pub struct StagePlan {
     pub out_value: f64,
 }
 
+/// Where a line's product goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum Sink {
+    Seller,
+    /// Input `slot` (0 metal, 1 plastic) of the plan's assembly bank; overflow is sold.
+    Assembly(usize),
+}
+
 /// A processing line for one scrap category (or a raw-sale line).
 #[derive(Debug, Clone, Serialize)]
 pub struct LinePlan {
@@ -167,6 +254,9 @@ pub struct LinePlan {
     pub value: f64,
     /// Product key (stage, group, variant) as sold.
     pub product: (i32, i32, i32),
+    pub sink: Sink,
+    /// A splitter in front of the seller sends part of the product to the tool forge.
+    pub forge_tap: bool,
 }
 
 /// A trunk: a set of cranes whose loads share one belt, optionally sorted into per-category lines.
@@ -177,6 +267,80 @@ pub struct GroupPlan {
     /// Category filter shared by the group's cranes (None = mixed trunk with a sorter).
     pub filter: Option<usize>,
     pub lines: Vec<LinePlan>,
+    pub source: Source,
+}
+
+/// What feeds a group.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum Source {
+    Cranes,
+    /// `count` refineries with this setting (0 granulate, 1 fuel); they need no input belt.
+    Refinery {
+        count: usize,
+        setting: i32,
+    },
+}
+
+/// A bank of assembly plants fed by a metal line and a plastic printer line.
+#[derive(Debug, Clone, Serialize)]
+pub struct AssemblyPlan {
+    pub job: usize,
+    pub count: usize,
+    /// Seconds per part per plant.
+    pub cycle: f64,
+    /// (group, line) of the metal and the plastic feed.
+    pub metal: (usize, usize),
+    pub plastic: (usize, usize),
+    /// Parts per second (planned).
+    pub rate: f64,
+    pub value: f64,
+    pub product: (i32, i32, i32),
+    pub forge_tap: bool,
+}
+
+/// Tool forge supply of one needed good.
+#[derive(Debug, Clone, Serialize)]
+pub struct ForgeFeed {
+    pub good: i32,
+    pub remaining: i32,
+    pub per_hour: f64,
+    /// Product the plan sends for it (None = the plan makes nothing that fits).
+    pub product: Option<(i32, i32, i32)>,
+}
+
+/// Goal metrics of a plan (all per hour unless noted).
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct PlanExtras {
+    /// Finds unfiltered cranes put on the belts.
+    pub finds_per_hour: f64,
+    pub sticks_per_hour: f64,
+    pub finds_caught_per_hour: f64,
+    pub finds_burned_per_hour: f64,
+    pub vaults: usize,
+    pub vault_places: i32,
+    /// Hours until every vault is full (then the vault line stops until you empty it).
+    pub vault_full_hours: Option<f64>,
+    /// Filtered cranes set their finds aside next to the crane.
+    pub filtered_cranes: usize,
+    pub assembled_per_hour: f64,
+    pub forge: Vec<ForgeFeed>,
+    pub forge_eta_hours: Option<f64>,
+    pub forge_covered: usize,
+    pub forge_goods: usize,
+    pub refineries: usize,
+    pub drums_per_hour: f64,
+    /// Income once the forge stage is full and taps sell everything again.
+    pub income_after_forge: f64,
+}
+
+/// Refinery option attached to a crane plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RefineryOption {
+    pub count: usize,
+    pub setting: i32,
+    /// Plastic stages after the refinery (granulate only) and the printer job.
+    pub stages: usize,
+    pub job: i32,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -211,6 +375,8 @@ pub struct Plan {
     /// Building cost (cranes included) at the player's price level.
     pub cost: f64,
     pub machines: usize,
+    pub assembly: Option<AssemblyPlan>,
+    pub extras: PlanExtras,
 }
 
 /// Recipe chain of one category: (building id, setting) per stage, in order.
@@ -233,7 +399,12 @@ pub struct Ctx<'a> {
     pub rates: Rates,
     pub usable: std::collections::HashSet<String>,
     pub printer_jobs: Vec<usize>,
+    pub assembly_jobs: Vec<usize>,
     pub price_percent: i32,
+    pub finds: goals::FindModel,
+    pub forge: Option<goals::ForgeTarget>,
+    pub vault_places: i32,
+    pub refinery_fed: bool,
 }
 
 impl<'a> Ctx<'a> {
@@ -244,8 +415,46 @@ impl<'a> Ctx<'a> {
             rates: Rates::from_state(data, prog, st, &stats),
             usable: prog.usable_buildings(st, &stats),
             printer_jobs: prog.usable_jobs(st, &stats, MachineType::Printer),
+            assembly_jobs: prog.usable_jobs(st, &stats, MachineType::Assembly),
             price_percent: st.price_percent,
+            finds: goals::find_model(data, &stats),
+            forge: goals::forge_target(data, prog, st, &stats),
+            vault_places: goals::vault_places(&stats),
+            refinery_fed: goals::refinery_fed(&stats),
         }
+    }
+
+    pub fn has(&self, id: &str) -> bool {
+        self.usable.contains(id)
+    }
+
+    /// Seconds per refinery product (`StepRefinery`).
+    pub fn refinery_cycle(&self, setting: i32) -> f64 {
+        let b = self
+            .data
+            .building("refinery")
+            .map(|b| b.seconds)
+            .unwrap_or(3.75);
+        let s = if setting == 1 {
+            self.data.factory.sim.fuel_seconds
+        } else {
+            self.data.factory.sim.refinery_min_seconds.max(b)
+        };
+        s as f64 * self.rates.machine_time
+    }
+
+    /// Seconds per assembled part for `job`.
+    pub fn assembly_cycle(&self, job: usize) -> f64 {
+        let j = &self.data.factory.job_lists.assembly[job];
+        let s = if j.seconds > 0.0 {
+            j.seconds
+        } else {
+            self.data
+                .building("assembly")
+                .map(|b| b.seconds)
+                .unwrap_or(15.0)
+        };
+        s as f64 * self.rates.machine_time
     }
 
     pub fn cost_of(&self, id: &str) -> f64 {
@@ -291,16 +500,29 @@ impl<'a> Ctx<'a> {
 
     /// Build a line for `cat` processing `rate` loads/s up to `stages` stages.
     pub fn line(&self, cat: usize, rate: f64, stages: usize, job: i32) -> LinePlan {
-        let raw = self.rates.raw_value;
+        self.line_from(cat, rate, 0, stages, job, self.rates.raw_value)
+    }
+
+    /// A line whose items enter the chain of `cat` at stage index `first` (worth `in_value`) and
+    /// run through `stages` further stages.
+    pub fn line_from(
+        &self,
+        cat: usize,
+        rate: f64,
+        first: usize,
+        stages: usize,
+        job: i32,
+        in_value: f64,
+    ) -> LinePlan {
         let group = match cat {
             CAT_METAL => 0,
             CAT_PLASTIC => 2,
             _ => 3,
         };
-        let mut value = raw;
+        let mut value = in_value;
         let mut out = Vec::new();
-        let mut product = (0, group, 0);
-        for (n, (id, setting)) in chain(cat).iter().enumerate().take(stages) {
+        let mut product = (first as i32, group, 0);
+        for (n, (id, setting)) in chain(cat).iter().enumerate().skip(first).take(stages) {
             let setting = if *id == "printer" {
                 job.max(0)
             } else {
@@ -335,6 +557,8 @@ impl<'a> Ctx<'a> {
             rate,
             value,
             product,
+            sink: Sink::Seller,
+            forge_tap: false,
         }
     }
 }
@@ -358,6 +582,7 @@ pub struct Constraints {
     pub fixed_cranes: Vec<(i32, i32, i32, i32, i32)>,
     /// Use exactly this many cranes (None = up to the unlocked maximum).
     pub crane_count: Option<usize>,
+    pub goals: Goals,
 }
 
 impl Default for Constraints {
@@ -368,6 +593,7 @@ impl Default for Constraints {
             max_machines: None,
             fixed_cranes: vec![],
             crane_count: None,
+            goals: Goals::default(),
         }
     }
 }
@@ -463,6 +689,8 @@ pub fn enumerate(ctx: &Ctx, cons: &Constraints) -> Vec<Plan> {
     };
     let term_m = ctx.terminal_options(CAT_METAL);
     let term_p = ctx.terminal_options(CAT_PLASTIC);
+    let asm_opts = assembly_options(ctx, &cons.goals);
+    let ref_opts = refinery_options(ctx, &cons.goals);
     let mut plans = Vec::new();
     for &n in &counts {
         // filter assignments: (#metal-filtered, #plastic-filtered); the rest are unfiltered
@@ -479,8 +707,16 @@ pub fn enumerate(ctx: &Ctx, cons: &Constraints) -> Vec<Plan> {
             for &(sm, jm) in &term_m {
                 for &(sp, jp) in &term_p {
                     let drones = assign_drones(ctx, n, nm, np, (sm, jm), (sp, jp));
-                    if let Some(p) = build_plan(ctx, cons, n, &drones, nm, np, (sm, jm), (sp, jp)) {
-                        plans.push(p);
+                    let base = match build_plan(ctx, cons, n, &drones, nm, np, (sm, jm), (sp, jp)) {
+                        Some(p) => p,
+                        None => continue,
+                    };
+                    for &asm in &asm_opts {
+                        for &ro in &ref_opts {
+                            if let Some(p) = finalize(ctx, cons, base.clone(), asm, ro) {
+                                plans.push(p);
+                            }
+                        }
                     }
                 }
             }
@@ -514,7 +750,412 @@ pub fn plan_key(p: &Plan, obj: Objective) -> (f64, f64) {
                 round6(p.income),
             )
         }
+        Objective::Finds => (round6(p.extras.finds_caught_per_hour), round6(p.income)),
+        Objective::Assembly => (round6(p.extras.assembled_per_hour), round6(p.income)),
+        Objective::Forge => (forge_score(&p.extras), round6(p.income)),
     }
+}
+
+/// Forge ranking: every needed good covered beats partial coverage; then the shortest time.
+pub fn forge_score(e: &PlanExtras) -> f64 {
+    let eta = e
+        .forge
+        .iter()
+        .filter(|f| f.per_hour > 0.0)
+        .fold(0.0f64, |m, f| m.max(f.remaining as f64 / f.per_hour));
+    round6(e.forge_covered as f64 * 1e5 - eta.min(9.9e4))
+}
+
+/// Assembly choices to try for these goals.
+pub fn assembly_options(ctx: &Ctx, g: &Goals) -> Vec<Option<usize>> {
+    if !ctx.has("assembly") || ctx.assembly_jobs.is_empty() {
+        return vec![None];
+    }
+    match g.assembly {
+        AssemblyGoal::Off => vec![None],
+        AssemblyGoal::Auto => std::iter::once(None)
+            .chain(ctx.assembly_jobs.iter().map(|&j| Some(j)))
+            .collect(),
+        AssemblyGoal::Job(j) if ctx.assembly_jobs.contains(&j) => vec![Some(j)],
+        AssemblyGoal::Job(_) => vec![None],
+    }
+}
+
+/// Refinery choices to try for these goals.
+pub fn refinery_options(ctx: &Ctx, g: &Goals) -> Vec<Option<RefineryOption>> {
+    if g.refineries == 0 || !ctx.has("refinery") {
+        return vec![None];
+    }
+    let count = g.refineries;
+    let mut v = Vec::new();
+    if g.refinery_mode != RefineryMode::Fuel {
+        // granulate enters the plastic chain at the second stage
+        v.push(Some(RefineryOption {
+            count,
+            setting: 0,
+            stages: 0,
+            job: -1,
+        }));
+        for (n, (id, _)) in chain(CAT_PLASTIC).iter().enumerate().skip(1) {
+            if !ctx.has(id) {
+                break;
+            }
+            if *id == "printer" {
+                for &j in &ctx.printer_jobs {
+                    v.push(Some(RefineryOption {
+                        count,
+                        setting: 0,
+                        stages: n,
+                        job: j as i32,
+                    }));
+                }
+            } else {
+                v.push(Some(RefineryOption {
+                    count,
+                    setting: 0,
+                    stages: n,
+                    job: -1,
+                }));
+            }
+        }
+    }
+    if g.refinery_mode != RefineryMode::Granulate {
+        v.push(Some(RefineryOption {
+            count,
+            setting: 1,
+            stages: 0,
+            job: -1,
+        }));
+    }
+    v
+}
+
+/// Most assembly plants one bank holds.
+pub const MAX_ASSEMBLERS: usize = 4;
+
+/// Add the goals to a crane plan (vaults, assembly bank, refineries, forge taps) and tally its
+/// income, cost and goal metrics. None = the combination makes no sense (e.g. assembly inputs
+/// that the plan does not produce).
+pub fn finalize(
+    ctx: &Ctx,
+    cons: &Constraints,
+    mut p: Plan,
+    asm: Option<usize>,
+    ro: Option<RefineryOption>,
+) -> Option<Plan> {
+    let r = &ctx.rates;
+    let goals = &cons.goals;
+    let mut ex = PlanExtras {
+        vault_places: ctx.vault_places,
+        ..Default::default()
+    };
+    // ---- refineries
+    if let Some(o) = ro {
+        let cyc = ctx.refinery_cycle(o.setting);
+        let rate = o.count as f64 / cyc;
+        let line = if o.setting == 1 {
+            LinePlan {
+                cat: CAT_REST,
+                stages: vec![],
+                rate,
+                value: ctx.data.factory.sim.fuel_value,
+                product: (3, 3, 0),
+                sink: Sink::Seller,
+                forge_tap: false,
+            }
+        } else {
+            let vf = ctx
+                .data
+                .building("refinery")
+                .map(|b| b.value_factor as f64)
+                .unwrap_or(1.5);
+            ctx.line_from(CAT_PLASTIC, rate, 1, o.stages, o.job, vf * r.raw_value)
+        };
+        p.groups.push(GroupPlan {
+            cranes: vec![],
+            filter: Some(line.cat),
+            lines: vec![line],
+            source: Source::Refinery {
+                count: o.count,
+                setting: o.setting,
+            },
+        });
+        let per_drum = if o.setting == 1 {
+            ctx.data.factory.refinery.fuel_per_drum
+        } else {
+            ctx.data.factory.refinery.granulate_per_drum
+        }
+        .max(1) as f64;
+        ex.refineries = o.count;
+        ex.drums_per_hour = o.count as f64 * 3600.0 / (cyc * per_drum);
+    }
+    // ---- finds and vaults
+    let own = 1.0 / r.crane_period;
+    let mut finds = 0.0;
+    for g in p.groups.iter().filter(|g| g.source == Source::Cranes) {
+        if g.filter.is_none() {
+            finds += g.cranes.len() as f64 * own * ctx.finds.per_lift;
+        }
+    }
+    ex.filtered_cranes = p.cranes.iter().filter(|c| c.filter.is_some()).count();
+    ex.finds_per_hour = finds * 3600.0;
+    ex.sticks_per_hour = if ctx.finds.per_lift > 0.0 {
+        ex.finds_per_hour * ctx.finds.sticks_per_lift / ctx.finds.per_lift
+    } else {
+        0.0
+    };
+    let vault_on = goals.catch_finds && ctx.has("vault");
+    let mut caught = 0.0;
+    if vault_on {
+        let vcyc = ctx.data.factory.sim.vault_pass_seconds as f64;
+        for g in p.groups.iter_mut() {
+            if g.source != Source::Cranes || g.filter.is_some() {
+                continue;
+            }
+            let gf = g.cranes.len() as f64 * own * ctx.finds.per_lift;
+            for l in g.lines.iter_mut() {
+                if l.cat != CAT_REST || l.rate <= 1e-12 || !l.stages.is_empty() {
+                    continue;
+                }
+                let for_rate = (l.rate * vcyc / TARGET_UTIL).ceil() as usize;
+                let for_room = (gf * 3600.0 * goals.vault_hours.max(0.0)
+                    / ctx.vault_places.max(1) as f64)
+                    .ceil() as usize;
+                let count = for_rate
+                    .max(if r.splitters { for_room } else { 1 })
+                    .clamp(1, 6);
+                l.stages.push(StagePlan {
+                    def: "vault".into(),
+                    setting: 0,
+                    count,
+                    cycle: vcyc,
+                    in_rate: l.rate,
+                    util: l.rate * vcyc / count as f64,
+                    out_value: l.value,
+                });
+                ex.vaults += count;
+                caught += gf;
+            }
+        }
+    }
+    ex.finds_caught_per_hour = caught * 3600.0;
+    ex.finds_burned_per_hour = (finds - caught).max(0.0) * 3600.0;
+    if ex.vaults > 0 && ex.finds_caught_per_hour > 1e-9 {
+        ex.vault_full_hours =
+            Some((ex.vaults as f64 * ctx.vault_places.max(1) as f64) / ex.finds_caught_per_hour);
+    }
+    // ---- assembly bank
+    if let Some(j) = asm {
+        let job = ctx.data.factory.job_lists.assembly.get(j)?;
+        if job.inputs.len() != 2 {
+            return None;
+        }
+        let key = |i: &crate::data::JobInput| {
+            let g = match i.group.as_str() {
+                "Metal" => 0,
+                "Plastic" => 2,
+                "Rest" => 3,
+                _ => 5,
+            };
+            (i.stage, g, i.variant)
+        };
+        let want: Vec<(i32, i32, i32)> = job.inputs.iter().map(key).collect();
+        let find = |k: (i32, i32, i32), p: &Plan| -> Option<(usize, usize)> {
+            let mut best: Option<((usize, usize), f64)> = None;
+            for (gi, g) in p.groups.iter().enumerate() {
+                for (li, l) in g.lines.iter().enumerate() {
+                    if l.product == k
+                        && l.sink == Sink::Seller
+                        && l.rate > 1e-12
+                        && best.map(|b| l.rate > b.1).unwrap_or(true)
+                    {
+                        best = Some(((gi, li), l.rate));
+                    }
+                }
+            }
+            best.map(|b| b.0)
+        };
+        let a0 = find(want[0], &p)?;
+        let a1 = find(want[1], &p)?;
+        if a0 == a1 {
+            return None;
+        }
+        // slot 0 = the metal feed, slot 1 = the plastic feed (any order works in the game)
+        let (m, pl) = if want[0].1 == 0 { (a0, a1) } else { (a1, a0) };
+        let rm = p.groups[m.0].lines[m.1].rate;
+        let rp = p.groups[pl.0].lines[pl.1].rate;
+        let cyc = ctx.assembly_cycle(j);
+        let count = ((rm.min(rp) * cyc / TARGET_UTIL).ceil() as usize).clamp(1, MAX_ASSEMBLERS);
+        // each feed passes a splitter per plant; with every plant hungry 1/2^count leaks past
+        let leak = 1.0 - 0.5f64.powi(count as i32);
+        let asm_rate = (count as f64 / cyc).min(rm * leak).min(rp * leak);
+        p.groups[m.0].lines[m.1].sink = Sink::Assembly(0);
+        p.groups[pl.0].lines[pl.1].sink = Sink::Assembly(1);
+        p.assembly = Some(AssemblyPlan {
+            job: j,
+            count,
+            cycle: cyc,
+            metal: m,
+            plastic: pl,
+            rate: asm_rate,
+            value: job.price,
+            product: (4, 5, j as i32),
+            forge_tap: false,
+        });
+        ex.assembled_per_hour = asm_rate * 3600.0;
+    }
+    // ---- tool forge taps
+    let mut diverted = 0.0;
+    let mut forge_rates = [0.0f64; goals::FORGE_GOODS];
+    let mut forge_products: [Option<(i32, i32, i32)>; goals::FORGE_GOODS] = Default::default();
+    let forge_on = goals.forge && ctx.has("forge");
+    if let (true, Some(ft)) = (forge_on, &ctx.forge) {
+        if !ft.line.ready {
+            for g in p.groups.iter_mut() {
+                for l in g.lines.iter_mut() {
+                    if l.sink != Sink::Seller || l.rate <= 1e-12 {
+                        continue;
+                    }
+                    let (st, gr, v) = l.product;
+                    let good = ft.line.good_for(st, gr, v);
+                    if good >= 0 && ft.line.remaining(good as usize) > 0 {
+                        l.forge_tap = true;
+                        forge_rates[good as usize] += 0.5 * l.rate;
+                        forge_products[good as usize].get_or_insert(l.product);
+                        diverted += 0.5 * l.rate * r.sale(l.value);
+                    }
+                }
+            }
+            if let Some(a) = p.assembly.as_mut() {
+                let good = ft.line.good_for(a.product.0, a.product.1, a.product.2);
+                if good >= 0 && ft.line.remaining(good as usize) > 0 && a.rate > 0.0 {
+                    a.forge_tap = true;
+                    forge_rates[good as usize] += 0.5 * a.rate;
+                    forge_products[good as usize].get_or_insert(a.product);
+                    diverted += 0.5 * a.rate * r.sale(a.value);
+                }
+            }
+            let mut eta = 0.0f64;
+            for g in 0..goals::FORGE_GOODS {
+                let rem = ft.line.remaining(g);
+                if rem <= 0 {
+                    continue;
+                }
+                ex.forge_goods += 1;
+                let ph = forge_rates[g] * 3600.0;
+                if ph > 0.0 {
+                    ex.forge_covered += 1;
+                    eta = eta.max(rem as f64 / ph);
+                }
+                ex.forge.push(ForgeFeed {
+                    good: g as i32,
+                    remaining: rem,
+                    per_hour: ph,
+                    product: forge_products[g],
+                });
+            }
+            if ex.forge_goods > 0 && ex.forge_covered == ex.forge_goods {
+                ex.forge_eta_hours = Some(eta);
+            }
+        }
+    }
+    // ---- tally
+    let mut income = 0.0;
+    let mut scrap = 0.0;
+    let mut machines = 0;
+    let mut cost = 0.0;
+    let mut used_by_asm = [0.0f64; 2];
+    if let Some(a) = &p.assembly {
+        used_by_asm = [a.rate, a.rate];
+    }
+    for g in &p.groups {
+        match g.source {
+            Source::Cranes => {
+                if g.filter.is_none() {
+                    cost += ctx.cost_of("sorter");
+                }
+            }
+            Source::Refinery { count, .. } => {
+                cost += count as f64 * ctx.cost_of("refinery");
+                machines += count;
+            }
+        }
+        for l in &g.lines {
+            let sold = match l.sink {
+                Sink::Seller => l.rate,
+                Sink::Assembly(s) => (l.rate - used_by_asm[s]).max(0.0),
+            };
+            income += sold * r.sale(l.value);
+            if g.source == Source::Cranes {
+                scrap += l.rate;
+            }
+            cost += ctx.cost_of("seller");
+            for s in &l.stages {
+                machines += s.count;
+                cost += s.count as f64 * ctx.cost_of(&s.def);
+                if s.count > 1 {
+                    cost += s.count as f64 * (ctx.cost_of("splitter") + 3.0 * ctx.cost_of("belt"));
+                }
+            }
+            if l.forge_tap {
+                cost += ctx.cost_of("splitter") + 4.0 * ctx.cost_of("belt");
+            }
+        }
+    }
+    if let Some(a) = &p.assembly {
+        income += a.rate * r.sale(a.value);
+        machines += a.count;
+        cost += a.count as f64
+            * (ctx.cost_of("assembly")
+                + 2.0 * ctx.cost_of("splitter")
+                + ctx.cost_of("crossing")
+                + 10.0 * ctx.cost_of("belt"));
+        cost += 2.0 * ctx.cost_of("seller");
+        if a.forge_tap {
+            cost += ctx.cost_of("splitter") + 4.0 * ctx.cost_of("belt");
+        }
+    }
+    if p.groups.iter().any(|g| g.lines.iter().any(|l| l.forge_tap))
+        || p.assembly.as_ref().map(|a| a.forge_tap).unwrap_or(false)
+    {
+        cost += ctx.cost_of("forge");
+    }
+    // finds kept in vaults are not sold
+    income -= caught * r.sale(r.raw_value);
+    ex.income_after_forge = income;
+    income -= diverted;
+    let n = p.cranes.len();
+    cost += n as f64 * ctx.cost_of("crane");
+    cost -= cons.fixed_cranes.len().min(n) as f64 * ctx.cost_of("crane");
+    cost += 20.0 * p.groups.len() as f64 * ctx.cost_of("belt");
+    p.income = income;
+    p.scrap_rate = scrap;
+    p.cost = cost;
+    p.machines = machines;
+    // ---- label
+    if ex.vaults > 0 {
+        p.label += &format!(" | {} vault(s)", ex.vaults);
+    }
+    if let Some(a) = &p.assembly {
+        p.label += &format!(" | assembly job {} x{}", a.job + 1, a.count);
+    }
+    if let Some(o) = ro {
+        p.label += &format!(
+            " | {} refiner{} {}",
+            o.count,
+            if o.count == 1 { "y" } else { "ies" },
+            if o.setting == 1 {
+                "fuel".to_string()
+            } else {
+                format!("granulate {} stage(s)", o.stages)
+            }
+        );
+    }
+    if ex.forge_covered > 0 {
+        p.label += &format!(" | forge {}/{}", ex.forge_covered, ex.forge_goods);
+    }
+    p.extras = ex;
+    Some(p)
 }
 
 fn round6(x: f64) -> f64 {
@@ -620,6 +1261,7 @@ fn build_plan(
                 cranes: chunk.to_vec(),
                 filter,
                 lines,
+                source: Source::Cranes,
             });
         }
     };
@@ -647,32 +1289,6 @@ fn build_plan(
         }
     }
 
-    let mut income = 0.0;
-    let mut scrap = 0.0;
-    let mut machines = 0;
-    let mut cost = 0.0;
-    for g in &groups {
-        // mixed trunk with a sorter; filtered trunks feed the line directly
-        if g.filter.is_none() {
-            cost += ctx.cost_of("sorter");
-        }
-        for l in &g.lines {
-            income += l.rate * r.sale(l.value);
-            scrap += l.rate;
-            cost += ctx.cost_of("seller");
-            for s in &l.stages {
-                machines += s.count;
-                cost += s.count as f64 * ctx.cost_of(&s.def);
-                if s.count > 1 {
-                    cost += s.count as f64 * (ctx.cost_of("splitter") + 3.0 * ctx.cost_of("belt"));
-                }
-            }
-        }
-    }
-    // Filtered cranes put mismatches aside; those cycles deliver nothing.
-    cost += n as f64 * ctx.cost_of("crane");
-    cost -= cons.fixed_cranes.len().min(n) as f64 * ctx.cost_of("crane");
-    cost += 20.0 * groups.len() as f64 * ctx.cost_of("belt");
     let mut label = format!("{} crane(s)", n);
     if n_metal + n_plastic > 0 {
         label += &format!(" ({}M/{}P filtered)", n_metal, n_plastic);
@@ -690,10 +1306,12 @@ fn build_plan(
         label,
         cranes,
         groups,
-        income,
-        scrap_rate: scrap,
-        cost,
-        machines,
+        income: 0.0,
+        scrap_rate: 0.0,
+        cost: 0.0,
+        machines: 0,
+        assembly: None,
+        extras: PlanExtras::default(),
     })
 }
 

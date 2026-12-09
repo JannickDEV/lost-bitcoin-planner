@@ -6312,6 +6312,167 @@
      ]
     }
    ]
+  },
+  "finds": {
+   "per_layer": [
+    {
+     "layer": 1,
+     "p_find": 0.006369763948863636,
+     "p_stick": 0.004545454545454545,
+     "p_golden": 0.0001652184943181818,
+     "p_aside": 0.0024844886363636367,
+     "p_rest": 0.34808500539388204
+    },
+    {
+     "layer": 2,
+     "p_find": 0.006866675706561295,
+     "p_stick": 0.004545454545454545,
+     "p_golden": 0.00016523252474311316,
+     "p_aside": 0.001903408359502841,
+     "p_rest": 0.006866675706561295
+    },
+    {
+     "layer": 3,
+     "p_find": 0.006866767655656867,
+     "p_stick": 0.004545454545454545,
+     "p_golden": 0.00016532447383868528,
+     "p_aside": 0.0013517137860700758,
+     "p_rest": 0.03539949862869867
+    },
+    {
+     "layer": 4,
+     "p_find": 0.006866827391528409,
+     "p_stick": 0.004545454545454545,
+     "p_golden": 0.00016538420971022727,
+     "p_aside": 0.000993298556818182,
+     "p_rest": 0.8912446244288815
+    },
+    {
+     "layer": 5,
+     "p_find": 0.006866813630204653,
+     "p_stick": 0.004545454545454545,
+     "p_golden": 0.00016537044838647134,
+     "p_aside": 0.0010758664993536934,
+     "p_rest": 0.006866813630204653
+    },
+    {
+     "layer": 6,
+     "p_find": 0.0068668549831549875,
+     "p_stick": 0.004545454545454545,
+     "p_golden": 0.00016541180133680555,
+     "p_aside": 0.0008277487973484849,
+     "p_rest": 0.0068668549831549875
+    },
+    {
+     "layer": 7,
+     "p_find": 0.0068668549831549875,
+     "p_stick": 0.004545454545454545,
+     "p_golden": 0.00016541180133680555,
+     "p_aside": 0.0008277487973484849,
+     "p_rest": 0.0068668549831549875
+    },
+    {
+     "layer": 8,
+     "p_find": 0.0068668549831549875,
+     "p_stick": 0.004545454545454545,
+     "p_golden": 0.00016541180133680555,
+     "p_aside": 0.0008277487973484849,
+     "p_rest": 0.0068668549831549875
+    }
+   ],
+   "golden_one_in": 6000
+  },
+  "forge": {
+   "take_seconds": 0.6,
+   "goods": [
+    "sheet",
+    "plate",
+    "filament",
+    "print",
+    "component",
+    "device",
+    "device_0",
+    "device_1",
+    "device_2",
+    "build_0",
+    "build_1"
+   ],
+   "stages": [
+    {
+     "name": "Maw stage 1: Widemouth",
+     "description": "A much wider, stronger suction cone: it swallows whole slopes instead of single pieces.",
+     "needs": [
+      {
+       "good": 0,
+       "count": 240,
+       "variant": 0
+      },
+      {
+       "good": 1,
+       "count": 180,
+       "variant": 0
+      },
+      {
+       "good": 3,
+       "count": 120,
+       "variant": 0
+      }
+     ]
+    },
+    {
+     "name": "Maw stage 2: Giant tank",
+     "description": "A giant pressure tank: three times the room before you have to empty it.",
+     "needs": [
+      {
+       "good": 0,
+       "count": 300,
+       "variant": 0
+      },
+      {
+       "good": 2,
+       "count": 240,
+       "variant": 0
+      },
+      {
+       "good": 9,
+       "count": 120,
+       "variant": 0
+      }
+     ]
+    },
+    {
+     "name": "Maw stage 3: Tube mail",
+     "description": "When the tank is full, it shoots the contents to the furnace by tube mail. No more walking back.",
+     "needs": [
+      {
+       "good": 8,
+       "count": 90,
+       "variant": 0
+      },
+      {
+       "good": 10,
+       "count": 120,
+       "variant": 0
+      },
+      {
+       "good": 1,
+       "count": 240,
+       "variant": 0
+      }
+     ]
+    }
+   ],
+   "colossus_stat": 113
+  },
+  "vault": {
+   "sticks_stat": 130,
+   "shoot_seconds": 0.45
+  },
+  "refinery": {
+   "feed_stat": 128,
+   "tank": 3,
+   "granulate_per_drum": 960,
+   "fuel_per_drum": 240
   }
  }
 }

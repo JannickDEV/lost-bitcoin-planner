@@ -6,6 +6,7 @@
 //! * `sim`         – exact port of the game's factory simulation
 //! * `save`        – save-file import
 //! * `solver`      – rate model, candidate plans, spatial layout, routing, validation
+//! * `guide`       – spoiler-safe in-app game guide
 //! * `report`      – ASCII diagrams and JSON blueprints
 //! * `ui`          – egui desktop application
 
@@ -23,6 +24,7 @@
 )]
 
 pub mod data;
+pub mod guide;
 pub mod progression;
 pub mod report;
 pub mod save;

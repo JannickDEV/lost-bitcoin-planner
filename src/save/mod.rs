@@ -25,6 +25,8 @@ pub struct UpgradeSave {
 #[serde(default)]
 pub struct ForgeSave {
     pub stage: i32,
+    pub delivered: Vec<i32>,
+    pub ready: bool,
 }
 
 #[derive(Debug, Deserialize, Default, Clone)]
@@ -86,6 +88,7 @@ pub struct SaveData {
     pub buddy_parts: i32,
     pub drones_parked: i32,
     pub forge: Option<ForgeSave>,
+    pub stick_station_placed: bool,
     pub upgrades: Vec<UpgradeSave>,
     pub lowered: Vec<UpgradeSave>,
     pub buildings: Vec<BuildingSave>,
@@ -104,6 +107,7 @@ impl Default for SaveData {
             buddy_parts: 0,
             drones_parked: 0,
             forge: None,
+            stick_station_placed: false,
             upgrades: vec![],
             lowered: vec![],
             buildings: vec![],
@@ -190,6 +194,12 @@ pub fn player_state(data: &GameData, s: &SaveData) -> PlayerState {
             .unwrap_or(false),
     };
     st.drones_parked = s.drones_parked.max(0);
+    st.forge = s.forge.as_ref().map(|f| crate::progression::ForgeProgress {
+        stage: f.stage.max(0),
+        delivered: f.delivered.clone(),
+        ready: f.ready,
+    });
+    st.stick_station = s.stick_station_placed;
     // CraneLog stores PerDrone = Measured / Assigned; recover the mean per-drone rate.
     let (mut rate, mut n) = (0.0f64, 0i32);
     for b in s.buildings.iter().filter(|b| b.kind_id == "crane") {

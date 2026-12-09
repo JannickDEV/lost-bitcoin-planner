@@ -34,9 +34,13 @@ pub fn build_sim(
     rates: &Rates,
     bp: &Blueprint,
 ) -> Result<(Sim, Vec<usize>), String> {
-    let feed =
-        MixFeed::new(rates.mix, rates.filter, rates.raw_value).with_drone_mix(rates.drone_mix);
+    let feed = MixFeed::new(rates.mix, rates.filter, rates.raw_value)
+        .with_drone_mix(rates.drone_mix)
+        .with_find_share(rates.find_share());
     let mut sim = Sim::new(data, settings, Box::new(feed));
+    sim.forge_line = rates.forge_line.clone();
+    // a full tank; with the automatic feed drums keep arriving (the oil chain's rate is untraced)
+    sim.endless_fuel = rates.refinery_fed;
     sim.allowed = Some(deck.allowed_mask());
     sim.drones_active = rates.drones.total;
     sim.drone_per_drone = rates.drones.per_drone;
@@ -50,6 +54,9 @@ pub fn build_sim(
             .place(def, it.x, it.z, it.rot)
             .map_err(|e| format!("item {i} ({}) at ({},{}): {e}", it.def, it.x, it.z))?;
         sim.set_setting(b, it.setting);
+        if sim.kind(b) == Kind::Refinery {
+            sim.buildings[b].fuel = data.factory.refinery.tank.max(1) as f32;
+        }
         if let Some(l) = &it.drone_log {
             sim.drone_logs.insert(b, l.clone());
         }
@@ -86,6 +93,13 @@ pub struct Eval {
     pub items: Vec<ItemStats>,
     pub sold: Vec<SoldLine>,
     pub max_crane_blocked: f64,
+    /// Assembled parts per second.
+    pub assembled: f64,
+    /// Finds per second kept by vaults / burned by sellers.
+    pub finds_kept: f64,
+    pub finds_sold: f64,
+    /// Items per second the tool forge took, per forge good.
+    pub forge_took: Vec<f64>,
 }
 
 pub fn evaluate(
@@ -99,6 +113,8 @@ pub fn evaluate(
     let (mut sim, map) = build_sim(data, deck, settings, rates, bp)?;
     sim.run(p.warmup, p.fps);
     sim.reset_metrics();
+    // measure forge intake from the stage's real starting point
+    sim.forge_line = rates.forge_line.clone();
     sim.run(p.measure, p.fps);
     Ok(eval_of(&sim, &map, rates, p.measure.max(1e-9)))
 }
@@ -138,6 +154,14 @@ pub fn eval_of(sim: &Sim, map: &[usize], rates: &Rates, t: f64) -> Eval {
             produced: m.produced,
         });
     }
+    for &b in map {
+        if sim.kind(b) == Kind::Assembler {
+            e.assembled += sim.buildings[b].metrics.produced as f64 / t;
+        }
+    }
+    e.finds_kept = sim.finds_kept as f64 / t;
+    e.finds_sold = sim.finds_sold as f64 / t;
+    e.forge_took = sim.forge_took.iter().map(|&n| n as f64 / t).collect();
     e.scrap = e.crane_loads + e.drone_loads;
     e
 }
@@ -303,6 +327,27 @@ pub fn check(
             }
             _ => {
                 for t in &targets {
+                    // a crossing only passes items on in the direction they arrive in
+                    if kind == Kind::Crossing {
+                        let (cx, cz) = (
+                            t.0 - crate::sim::DIR_X[t.2 as usize],
+                            t.1 - crate::sim::DIR_Z[t.2 as usize],
+                        );
+                        let (sx, sz) = (
+                            cx - crate::sim::DIR_X[t.2 as usize],
+                            cz - crate::sim::DIR_Z[t.2 as usize],
+                        );
+                        let fed = match sim.at(sx, sz) {
+                            Some(src) if src != b => sim
+                                .feed_targets(src)
+                                .iter()
+                                .any(|&(x, z, d)| (x, z, d) == (cx, cz, t.2)),
+                            _ => false,
+                        };
+                        if !fed {
+                            continue;
+                        }
+                    }
                     if !accepts(t) {
                         errs.push(format!("item {i} ({}) at ({},{}) rot {} outputs into ({},{}) which does not accept it", it.def, it.x, it.z, it.rot, t.0, t.1));
                     }

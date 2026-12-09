@@ -43,6 +43,21 @@ pub struct PlayerState {
     /// Metal / Plastic / Rest counts of recent drone loads on unfiltered cranes, if known.
     #[serde(default)]
     pub drone_mix: Option<[f64; 3]>,
+    /// Tool forge progress (save `forge`), if known.
+    #[serde(default)]
+    pub forge: Option<ForgeProgress>,
+    /// Whether the stick station is placed (save `stickStationPlaced`).
+    #[serde(default)]
+    pub stick_station: bool,
+}
+
+/// `ForgeSystem` state of the tool forge: current stage, goods delivered for it, and whether the
+/// stage is full and waits for the player to forge.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ForgeProgress {
+    pub stage: i32,
+    pub delivered: Vec<i32>,
+    pub ready: bool,
 }
 
 impl Default for PlayerState {
@@ -57,6 +72,8 @@ impl Default for PlayerState {
             drones_parked: 0,
             drone_rate_measured: None,
             drone_mix: None,
+            forge: None,
+            stick_station: false,
         }
     }
 }

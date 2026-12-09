@@ -16,6 +16,19 @@ enum Obj {
     Coins,
     Scrap,
     Roi,
+    /// Catch finds in vaults.
+    Finds,
+    /// Most assembled parts.
+    Assembly,
+    /// Fill the tool forge's current stage.
+    Forge,
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum RefMode {
+    Auto,
+    Granulate,
+    Fuel,
 }
 
 #[derive(Parser, Debug)]
@@ -84,6 +97,30 @@ struct Args {
     /// Number of analytic candidates to lay out and simulate.
     #[arg(long, default_value_t = 6)]
     candidates: usize,
+    /// Do not put vaults in front of the sellers that get Rest scrap (finds are then sold).
+    #[arg(long)]
+    no_vault: bool,
+    /// Vault room for at least this many hours of finds.
+    #[arg(long, default_value_t = 4.0)]
+    vault_hours: f64,
+    /// Never use assembly plants.
+    #[arg(long)]
+    no_assembly: bool,
+    /// Require this assembly job (1-based, as listed in the guide).
+    #[arg(long)]
+    assembly_job: Option<usize>,
+    /// Tap lines into the tool forge for its current stage (on by default with --objective forge).
+    #[arg(long)]
+    forge: bool,
+    /// Number of refineries to run.
+    #[arg(long, default_value_t = 0)]
+    refineries: usize,
+    /// What the refineries make.
+    #[arg(long, value_enum, default_value = "auto")]
+    refinery_mode: RefMode,
+    /// Print the spoiler-safe machine guide for the current progress and exit.
+    #[arg(long)]
+    guide: bool,
 }
 
 fn load_state(
@@ -180,6 +217,13 @@ fn main() -> Result<()> {
     if !prog.has_factory(&stats) {
         bail!("The factory is not unlocked in this progress state.");
     }
+    if args.guide {
+        print!(
+            "{}",
+            planner::guide::text(&planner::guide::build(&data, &st))
+        );
+        return Ok(());
+    }
     let mut opt = Options::default();
     opt.sim.fps = args.fps;
     opt.sim.measure = args.measure;
@@ -190,7 +234,30 @@ fn main() -> Result<()> {
         Obj::Coins => Objective::Coins,
         Obj::Scrap => Objective::Scrap,
         Obj::Roi => Objective::Roi,
+        Obj::Finds => Objective::Finds,
+        Obj::Assembly => Objective::Assembly,
+        Obj::Forge => Objective::Forge,
     };
+    {
+        use planner::solver::plan::{AssemblyGoal, RefineryMode};
+        let g = &mut opt.constraints.goals;
+        g.catch_finds = !args.no_vault;
+        g.vault_hours = args.vault_hours.max(0.0);
+        g.assembly = if args.no_assembly {
+            AssemblyGoal::Off
+        } else if let Some(j) = args.assembly_job {
+            AssemblyGoal::Job(j.saturating_sub(1))
+        } else {
+            AssemblyGoal::Auto
+        };
+        g.forge = args.forge || matches!(args.objective, Obj::Forge);
+        g.refineries = args.refineries;
+        g.refinery_mode = match args.refinery_mode {
+            RefMode::Auto => RefineryMode::Auto,
+            RefMode::Granulate => RefineryMode::Granulate,
+            RefMode::Fuel => RefineryMode::Fuel,
+        };
+    }
     opt.constraints.max_machines = args.machines;
     opt.constraints.crane_count = args.cranes;
     let existing = save.as_ref().map(|s| planner::save::blueprint(&data, s));

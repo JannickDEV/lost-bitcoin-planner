@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-09
+
+### Added
+- Planning with every factory machine you own: 3D printers, assembly plants (a bank fed by
+  splitter rows on both sides), vaults, refineries and the tool forge.
+- New objectives: catch finds, most assembled parts, and fill the tool forge's current stage.
+- Goals: keep finds in vaults sized for a number of hours, assembly off / auto / a fixed
+  recipe, feed the tool forge, and run refineries for granulate or fuel.
+- Find model from the game's spawn tables: finds and USB sticks per crane-hour for the rows
+  your cranes reach, and how long the vaults last before they fill.
+- The simulation now models finds, vault storage, the assembly plant, refinery output and
+  the tool forge's acceptance rules for its current stage.
+- Guide tab (and `--guide`) for your progress: product chains with values and cycle times,
+  print and assembly recipes, refinery output, find rates, vault capacity, the tool forge's
+  current needs and building prices. Locked content never appears.
+- Goal tiles in the GUI: finds caught per hour, vault full time, parts assembled, forge
+  stage time and refinery drums per hour.
+
+### Changed
+- Explanations cover the assembly bank, vaults, forge taps and refineries; lines that feed a
+  machine no longer read as "sold".
+- Crossing validation only checks the directions a neighbour actually feeds.
+
 ## [0.1.0] - 2026-12-09
 
 First public release.
@@ -24,4 +47,5 @@ First public release.
 - Desktop GUI with a zoomable blueprint of the deck, animated belts and load colours.
 - Command-line mode with an ASCII map and JSON blueprint export.
 
+[0.2.0]: https://github.com/JannickDEV/lost-bitcoin-planner/releases/tag/v0.2.0
 [0.1.0]: https://github.com/JannickDEV/lost-bitcoin-planner/releases/tag/v0.1.0

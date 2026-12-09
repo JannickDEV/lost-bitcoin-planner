@@ -12,7 +12,7 @@ pub mod theme;
 use crate::data::{GameData, Kind};
 use crate::progression::{PlayerState, Progression, Visibility};
 use crate::solver::layout::Blueprint;
-use crate::solver::plan::Objective;
+use crate::solver::plan::{AssemblyGoal, Ctx, Goals, Objective, RefineryMode};
 use crate::solver::validate::Eval;
 use crate::solver::{self, Options, Solution};
 use eframe::egui::{
@@ -78,6 +78,7 @@ enum BudgetMode {
 enum View {
     Plan,
     Current,
+    Guide,
 }
 
 enum Job {
@@ -95,6 +96,7 @@ struct App {
     refund_cranes: f64,
     show_available: bool,
     objective: Objective,
+    goals: Goals,
     budget_mode: BudgetMode,
     budget: f64,
     limit_machines: bool,
@@ -130,6 +132,7 @@ impl App {
             refund_cranes: 0.0,
             show_available: true,
             objective: Objective::Coins,
+            goals: Goals::default(),
             budget_mode: BudgetMode::Auto,
             budget: 100000.0,
             limit_machines: false,
@@ -198,6 +201,10 @@ impl App {
     fn options(&self) -> Options {
         let mut o = Options::default();
         o.constraints.objective = self.objective;
+        o.constraints.goals = self.goals.clone();
+        if self.objective == Objective::Forge {
+            o.constraints.goals.forge = true;
+        }
         o.constraints.budget = match self.budget_mode {
             BudgetMode::Auto => Some(
                 self.st.coins + self.refund
@@ -318,6 +325,7 @@ impl App {
                 &[
                     (View::Plan, "  Planned layout  ", true),
                     (View::Current, "  Current factory  ", has_existing),
+                    (View::Guide, "  Guide  ", true),
                 ],
             );
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -353,6 +361,157 @@ impl App {
             theme::BG,
             7.0,
         );
+    }
+
+    // ------------------------------------------------------------------ goals
+
+    /// Goal controls for the machines beyond the basic chains (only those the player has).
+    fn goals_ui(&mut self, ui: &mut egui::Ui, ctx: &Ctx) {
+        let data = self.data.clone();
+        let bname = |id: &str| {
+            data.building(id)
+                .map(|b| b.name.clone())
+                .unwrap_or_default()
+        };
+        let pname = |k| solver::goals::product_name(&data, k).unwrap_or_default();
+        let has_vault = ctx.has("vault");
+        let has_asm = ctx.has("assembly") && !ctx.assembly_jobs.is_empty();
+        let has_forge = ctx.forge.is_some();
+        let has_ref = ctx.has("refinery");
+        if !(has_vault || has_asm || has_forge || has_ref) {
+            return;
+        }
+        ui.add_space(6.0);
+        theme::section(ui, "Goals");
+        egui::Grid::new("goals")
+            .num_columns(2)
+            .spacing([10.0, 6.0])
+            .show(ui, |ui| {
+                if has_vault {
+                    ui.checkbox(
+                        &mut self.goals.catch_finds,
+                        format!("Catch finds ({})", bname("vault")),
+                    )
+                    .on_hover_text(
+                        "Put vaults in front of the Rest seller so finds are kept, not sold.",
+                    );
+                    ui.add_enabled(
+                        self.goals.catch_finds,
+                        egui::DragValue::new(&mut self.goals.vault_hours)
+                            .range(0.0..=48.0)
+                            .speed(0.25)
+                            .suffix(" h room"),
+                    )
+                    .on_hover_text("Plan enough vault places for this many hours of finds.");
+                    ui.end_row();
+                }
+                if has_asm {
+                    ui.label(bname("assembly"));
+                    let label = |g: AssemblyGoal| match g {
+                        AssemblyGoal::Off => "Off".to_string(),
+                        AssemblyGoal::Auto => "Auto (best)".to_string(),
+                        AssemblyGoal::Job(j) => pname((4, 5, j as i32)),
+                    };
+                    egui::ComboBox::from_id_salt("asm_goal")
+                        .selected_text(label(self.goals.assembly))
+                        .show_ui(ui, |ui| {
+                            let mut opts = vec![AssemblyGoal::Off, AssemblyGoal::Auto];
+                            opts.extend(ctx.assembly_jobs.iter().map(|&j| AssemblyGoal::Job(j)));
+                            for o in opts {
+                                ui.selectable_value(&mut self.goals.assembly, o, label(o));
+                            }
+                        });
+                    ui.end_row();
+                    if let AssemblyGoal::Job(j) = self.goals.assembly {
+                        if !ctx.assembly_jobs.contains(&j) {
+                            self.goals.assembly = AssemblyGoal::Auto;
+                        }
+                    }
+                }
+                if has_forge {
+                    let forced = self.objective == Objective::Forge;
+                    let mut on = self.goals.forge || forced;
+                    if ui
+                        .add_enabled(
+                            !forced,
+                            egui::Checkbox::new(&mut on, format!("Feed the {}", bname("forge"))),
+                        )
+                        .on_hover_text(
+                            "Tap lines whose product the current forge stage still needs.",
+                        )
+                        .changed()
+                    {
+                        self.goals.forge = on;
+                    }
+                    ui.label("");
+                    ui.end_row();
+                }
+                if has_ref {
+                    ui.label(bname("refinery"));
+                    ui.horizontal(|ui| {
+                        ui.add(egui::DragValue::new(&mut self.goals.refineries).range(0..=4));
+                        let label = |m: RefineryMode| match m {
+                            RefineryMode::Auto => "Auto".to_string(),
+                            RefineryMode::Granulate => pname((1, 2, 0)),
+                            RefineryMode::Fuel => pname((3, 3, 0)),
+                        };
+                        ui.add_enabled_ui(self.goals.refineries > 0, |ui| {
+                            egui::ComboBox::from_id_salt("ref_mode")
+                                .selected_text(label(self.goals.refinery_mode))
+                                .show_ui(ui, |ui| {
+                                    for m in [
+                                        RefineryMode::Auto,
+                                        RefineryMode::Granulate,
+                                        RefineryMode::Fuel,
+                                    ] {
+                                        ui.selectable_value(
+                                            &mut self.goals.refinery_mode,
+                                            m,
+                                            label(m),
+                                        );
+                                    }
+                                });
+                        });
+                    });
+                    ui.end_row();
+                }
+            });
+    }
+
+    // ------------------------------------------------------------------ guide
+
+    fn guide(&mut self, ui: &mut egui::Ui) {
+        let sections = crate::guide::build(&self.data, &self.st);
+        if sections.is_empty() {
+            empty_state(
+                ui,
+                "Guide",
+                "Load your save or set your upgrades. The guide covers only what you have unlocked.",
+            );
+            return;
+        }
+        let cols = if ui.available_width() > 900.0 { 2 } else { 1 };
+        ui.columns(cols, |c| {
+            for (i, sec) in sections.iter().enumerate() {
+                let ui = &mut c[i % cols];
+                theme::card(ui, |ui| {
+                    theme::section(ui, &sec.title);
+                    if !sec.intro.is_empty() {
+                        ui.label(RichText::new(&sec.intro).size(12.0).color(theme::FAINT));
+                        ui.add_space(4.0);
+                    }
+                    for r in &sec.rows {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.spacing_mut().item_spacing.x = 4.0;
+                            ui.label(RichText::new(&r.head).strong().color(theme::BTC));
+                            ui.label(RichText::new(&r.text).size(12.5));
+                        });
+                        ui.add_space(2.0);
+                    }
+                });
+                ui.add_space(8.0);
+            }
+        });
     }
 
     // ------------------------------------------------------------------ left panel
@@ -444,6 +603,10 @@ impl App {
 
         theme::card(ui, |ui| {
             theme::section(ui, "Objective");
+            let ctx = Ctx::new(&data, &prog, &self.st);
+            let has_vault = ctx.has("vault");
+            let has_asm = ctx.has("assembly") && !ctx.assembly_jobs.is_empty();
+            let has_forge = ctx.forge.is_some();
             theme::segmented(
                 ui,
                 &mut self.objective,
@@ -453,15 +616,31 @@ impl App {
                     (Objective::Roi, "Best ROI", true),
                 ],
             );
+            if has_vault || has_asm || has_forge {
+                ui.add_space(2.0);
+                theme::segmented(
+                    ui,
+                    &mut self.objective,
+                    &[
+                        (Objective::Finds, "Catch finds", has_vault),
+                        (Objective::Assembly, "Assembly", has_asm),
+                        (Objective::Forge, "Tool forge", has_forge),
+                    ],
+                );
+            }
             ui.label(
                 RichText::new(match self.objective {
                     Objective::Coins => "Highest simulated income per second.",
                     Objective::Scrap => "Most scrap loads processed per second.",
                     Objective::Roi => "Fastest payback of the build cost within the budget.",
+                    Objective::Finds => "Catch every find in a vault, then the most coins.",
+                    Objective::Assembly => "Most assembled parts per hour, then the most coins.",
+                    Objective::Forge => "Fill the tool forge's current stage fastest.",
                 })
                 .size(11.5)
                 .color(theme::FAINT),
             );
+            self.goals_ui(ui, &ctx);
             ui.add_space(6.0);
             theme::section(ui, "Budget");
             theme::segmented(
@@ -749,7 +928,7 @@ impl App {
                     });
                 }
             }
-            View::Plan => {
+            View::Plan | View::Guide => {
                 let sol = match &self.solution {
                     Some(s) => s,
                     None => {
@@ -762,6 +941,7 @@ impl App {
                     }
                 };
                 kpis(ui, &sol.eval, tw, Some(sol.cost), sol.budget);
+                goal_kpis(ui, &self.data, sol, tw);
                 ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
                     if sol.violations.is_empty() {
@@ -955,7 +1135,7 @@ impl App {
             }
         }
         let shown = match self.view {
-            View::Plan => self.solution.as_ref().map(|s| &s.blueprint),
+            View::Plan | View::Guide => self.solution.as_ref().map(|s| &s.blueprint),
             View::Current => self.existing.as_ref(),
         };
         if let Some(bp) = shown {
@@ -1104,14 +1284,14 @@ impl App {
         }
 
         let (bp, ev): (Option<&Blueprint>, Option<&Eval>) = match self.view {
-            View::Plan => (
+            View::Plan | View::Guide => (
                 self.solution.as_ref().map(|s| &s.blueprint),
                 self.solution.as_ref().map(|s| &s.eval),
             ),
             View::Current => (self.existing.as_ref(), self.current.as_ref().map(|c| &c.0)),
         };
         let title = match self.view {
-            View::Plan => "PLANNED LAYOUT",
+            View::Plan | View::Guide => "PLANNED LAYOUT",
             View::Current => "CURRENT FACTORY",
         };
         painter.text(
@@ -1141,7 +1321,7 @@ impl App {
                     c - Vec2::new(0.0, 10.0),
                     Align2::CENTER_CENTER,
                     match self.view {
-                        View::Plan => "No layout yet",
+                        View::Plan | View::Guide => "No layout yet",
                         View::Current => "No save loaded",
                     },
                     theme::bold(17.0),
@@ -1151,7 +1331,7 @@ impl App {
                     c + Vec2::new(0.0, 14.0),
                     Align2::CENTER_CENTER,
                     match self.view {
-                        View::Plan => "Press Solve to design your factory",
+                        View::Plan | View::Guide => "Press Solve to design your factory",
                         View::Current => "Load a save to see your factory",
                     },
                     FontId::proportional(12.5),
@@ -1735,6 +1915,95 @@ fn kpis(ui: &mut egui::Ui, ev: &Eval, tw: f32, cost: Option<f64>, budget: Option
         });
 }
 
+/// Tiles for the goals beyond income (only those the plan uses).
+fn goal_kpis(ui: &mut egui::Ui, data: &GameData, sol: &Solution, tw: f32) {
+    let ex = &sol.plan.extras;
+    let ev = &sol.eval;
+    let mut tiles: Vec<(String, String, String, Color32)> = Vec::new();
+    if ex.vaults > 0 {
+        tiles.push((
+            "Finds caught".into(),
+            format!("{:.1} /h", ex.finds_caught_per_hour),
+            format!(
+                "{:.1} USB sticks/h · full in {}",
+                ex.sticks_per_hour,
+                ex.vault_full_hours
+                    .map(|h| crate::solver::explain::fmt_secs(h * 3600.0))
+                    .unwrap_or_else(|| "-".into())
+            ),
+            Color32::from_rgb(220, 190, 90),
+        ));
+    } else if ex.filtered_cranes > 0 && ex.finds_per_hour <= 0.0 {
+        tiles.push((
+            "Finds".into(),
+            "set aside".into(),
+            "filtered cranes put them next to the crane".into(),
+            Color32::from_rgb(220, 190, 90),
+        ));
+    }
+    if let Some(a) = &sol.plan.assembly {
+        tiles.push((
+            "Assembled".into(),
+            format!(
+                "{:.0} /h",
+                if ev.assembled > 0.0 {
+                    ev.assembled * 3600.0
+                } else {
+                    a.rate * 3600.0
+                }
+            ),
+            format!(
+                "{}x {} · {}",
+                a.count,
+                data.building("assembly")
+                    .map(|b| b.name.as_str())
+                    .unwrap_or(""),
+                crate::solver::goals::product_name(data, a.product).unwrap_or_default()
+            ),
+            theme::STEEL,
+        ));
+    }
+    if ex.forge_goods > 0 {
+        tiles.push((
+            "Forge stage".into(),
+            ex.forge_eta_hours
+                .map(|h| crate::solver::explain::fmt_secs(h * 3600.0))
+                .unwrap_or_else(|| "partial".into()),
+            format!("{}/{} goods supplied", ex.forge_covered, ex.forge_goods),
+            theme::RUST,
+        ));
+    }
+    if ex.refineries > 0 {
+        tiles.push((
+            "Drums".into(),
+            format!("{:.2} /h", ex.drums_per_hour),
+            format!(
+                "{}x {}",
+                ex.refineries,
+                data.building("refinery")
+                    .map(|b| b.name.as_str())
+                    .unwrap_or("")
+            ),
+            theme::AMBER,
+        ));
+    }
+    if tiles.is_empty() {
+        return;
+    }
+    ui.add_space(8.0);
+    egui::Grid::new(ui.next_auto_id())
+        .num_columns(2)
+        .spacing([8.0, 8.0])
+        .show(ui, |ui| {
+            for (i, (l, v, sub, c)) in tiles.iter().enumerate() {
+                theme::tile(ui, l, v, sub, *c, tw);
+                if i % 2 == 1 {
+                    ui.end_row();
+                }
+            }
+        });
+}
+
 fn empty_state(ui: &mut egui::Ui, title: &str, text: &str) {
     theme::card(ui, |ui| {
         ui.add_space(10.0);
@@ -1897,6 +2166,18 @@ impl eframe::App for App {
             });
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme::BG))
-            .show(ctx, |ui| self.canvas(ui));
+            .show(ctx, |ui| {
+                if self.view == View::Guide {
+                    egui::Frame::NONE
+                        .inner_margin(Margin::same(14))
+                        .show(ui, |ui| {
+                            egui::ScrollArea::vertical()
+                                .auto_shrink([false, false])
+                                .show(ui, |ui| self.guide(ui));
+                        });
+                } else {
+                    self.canvas(ui);
+                }
+            });
     }
 }

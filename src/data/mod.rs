@@ -162,6 +162,71 @@ pub struct FactoryRules {
     pub crane_feed: CraneFeedRules,
     pub economy: EconomyRules,
     pub job_lists: JobLists,
+    #[serde(default)]
+    pub finds: FindRules,
+    #[serde(default)]
+    pub forge: ForgeRules,
+    #[serde(default)]
+    pub vault: VaultRules,
+    #[serde(default)]
+    pub refinery: RefineryRules,
+}
+
+/// Per heap layer: shares of ordinary cells (see `extractor/crane_scrap_tables.py`).
+#[derive(Debug, Clone, Deserialize, Default)]
+pub struct FindLayer {
+    pub layer: i32,
+    /// Delivered by a crane as Find cargo (hands-only, not set aside, or golden).
+    pub p_find: f64,
+    /// The data-carrier part of `p_find`.
+    pub p_stick: f64,
+    pub p_golden: f64,
+    /// Lifted but set aside next to the crane.
+    pub p_aside: f64,
+    /// Category Rest as cranes deliver it (finds included).
+    pub p_rest: f64,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+pub struct FindRules {
+    pub per_layer: Vec<FindLayer>,
+    pub golden_one_in: i32,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+pub struct ForgeNeed {
+    pub good: i32,
+    pub count: i32,
+    pub variant: i32,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+pub struct ForgeStageDef {
+    pub name: String,
+    pub description: String,
+    pub needs: Vec<ForgeNeed>,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+pub struct ForgeRules {
+    pub take_seconds: f32,
+    pub goods: Vec<String>,
+    pub stages: Vec<ForgeStageDef>,
+    pub colossus_stat: usize,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+pub struct VaultRules {
+    pub sticks_stat: usize,
+    pub shoot_seconds: f32,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+pub struct RefineryRules {
+    pub feed_stat: usize,
+    pub tank: i32,
+    pub granulate_per_drum: i32,
+    pub fuel_per_drum: i32,
 }
 
 #[derive(Debug, Clone, Deserialize)]

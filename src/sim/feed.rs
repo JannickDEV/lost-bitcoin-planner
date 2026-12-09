@@ -78,7 +78,10 @@ pub struct MixFeed {
     pub raw_value: f64,
     /// Category mix of drone loads on unfiltered cranes (drones never put items aside).
     pub drone_mix: RawMix,
+    /// Share of Rest lifts that are finds (hands-only or golden cells), see `goals::FindModel`.
+    pub find_share: f64,
     credits: Vec<[f64; 4]>,
+    find_credits: Vec<f64>,
     drone_credits: Vec<[f64; 3]>,
 }
 
@@ -89,13 +92,20 @@ impl MixFeed {
             drone_mix: mix,
             filter_enabled,
             raw_value,
+            find_share: 0.0,
             credits: Vec::new(),
+            find_credits: Vec::new(),
             drone_credits: Vec::new(),
         }
     }
 
     pub fn with_drone_mix(mut self, mix: RawMix) -> MixFeed {
         self.drone_mix = mix;
+        self
+    }
+
+    pub fn with_find_share(mut self, share: f64) -> MixFeed {
+        self.find_share = share.clamp(0.0, 1.0);
         self
     }
 
@@ -153,6 +163,21 @@ impl CraneFeed for MixFeed {
         // `YardCraneFeed.Take`: crane.Turn = (cat + 1) % 3; Aside for items cranes never deliver.
         p.turn = ((cat + 1) % 3) as i32;
         p.aside = aside;
+        // `Cargo.Find(type, golden, load)`: hands-only / golden cells arrive as Rest finds.
+        if cat == 2 && !aside && self.find_share > 0.0 {
+            if self.find_credits.len() <= crane {
+                self.find_credits.resize(crane + 1, 0.0);
+            }
+            let fc = &mut self.find_credits[crane];
+            *fc += self.find_share;
+            if *fc >= 1.0 - 1e-9 {
+                *fc -= 1.0;
+                return Some(Cargo {
+                    scrap: Cargo::FIND_SCRAP,
+                    ..Cargo::raw(group, self.raw_value)
+                });
+            }
+        }
         Some(Cargo::raw(group, self.raw_value))
     }
 

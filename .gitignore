@@ -8,3 +8,4 @@
 factory_blueprint.json
 my_progress.json
 *.log
+__pycache__/

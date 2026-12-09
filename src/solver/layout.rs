@@ -12,12 +12,16 @@
 //! every direction except head-on. Hence a route can only interact with its own endpoints.
 
 use super::deck::Deck;
-use super::plan::{GroupPlan, LinePlan, Plan, StagePlan, CAT_METAL, CAT_PLASTIC, CAT_REST};
+use super::plan::{
+    AssemblyPlan, GroupPlan, LinePlan, Plan, Sink, Source, StagePlan, CAT_METAL, CAT_PLASTIC,
+    CAT_REST,
+};
 use crate::data::{GameData, Kind};
 use crate::sim::{left, opposite, right, DIR_X, DIR_Z};
 use serde::Serialize;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
+use std::collections::HashMap;
 
 /// One building of a blueprint.
 #[derive(Debug, Clone, Serialize)]
@@ -154,6 +158,12 @@ struct Module {
     keep: Vec<(i32, i32)>,
     /// (cell, allowed local directions mask)
     input: Vec<((i32, i32), u8)>,
+    /// Second input set (assembly banks: the plastic feed).
+    input2: Vec<((i32, i32), u8)>,
+    /// Local cells in front of an input that is connected later; they must keep room to route.
+    approach: Vec<(i32, i32)>,
+    /// How many of `approach` must pass (all when 0).
+    approach_min: usize,
     /// (exit target cell, local dir)
     outputs: Vec<((i32, i32), i32)>,
     role: String,
@@ -199,6 +209,11 @@ fn static_id(id: &str) -> &'static str {
         "seller" => "seller",
         "crane" => "crane",
         "merger" => "merger",
+        "vault" => "vault",
+        "assembly" => "assembly",
+        "forge" => "forge",
+        "refinery" => "refinery",
+        "crossing" => "crossing",
         _ => "belt",
     }
 }
@@ -224,6 +239,9 @@ fn bank_module(data: &GameData, st: &StagePlan) -> Module {
             }],
             keep: vec![],
             input: vec![((0, 0), 1 << 0)],
+            input2: vec![],
+            approach: vec![],
+            approach_min: 0,
             outputs: vec![((0, sz), 0)],
             role: format!("{} x1", st.def),
         };
@@ -281,6 +299,9 @@ fn bank_module(data: &GameData, st: &StagePlan) -> Module {
         parts,
         keep,
         input: vec![((1, 0), 0b1011)], // from behind or either side (not head-on)
+        input2: vec![],
+        approach: vec![],
+        approach_min: 0,
         outputs: vec![((4, 2 * k), 0)],
         role: format!("{} x{}", st.def, k),
     }
@@ -301,6 +322,9 @@ fn sorter_module(setting: i32) -> Module {
         }],
         keep: vec![],
         input: vec![((1, 0), 1 << 0)],
+        input2: vec![],
+        approach: vec![],
+        approach_min: 0,
         // ahead, right (+x), left (-x)
         outputs: vec![((1, 1), 0), ((2, 0), 1), ((0, 0), 3)],
         role: "sorter".into(),
@@ -327,17 +351,149 @@ fn seller_module() -> Module {
             ((0, 1), ALL_DIRS),
             ((1, 1), ALL_DIRS),
         ],
+        input2: vec![],
+        approach: vec![],
+        approach_min: 0,
         outputs: vec![],
         role: "seller".into(),
     }
 }
 
+fn part(def: &'static str, lx: i32, lz: i32, lrot: i32, setting: i32, sx: i32, sz: i32) -> Part {
+    Part {
+        def,
+        lx,
+        lz,
+        lrot,
+        setting,
+        sx,
+        sz,
+    }
+}
+
+/// Tool forge (3x3, rot 0): side ports at (0,1) from -x and (2,1) from +x, back port (1,0).
+fn forge_module() -> Module {
+    Module {
+        w: 3,
+        h: 3,
+        parts: vec![part("forge", 0, 0, 0, 0, 3, 3)],
+        keep: vec![],
+        input: vec![((0, 1), 1 << 1), ((2, 1), 1 << 3), ((1, 0), 1 << 0)],
+        input2: vec![],
+        approach: vec![],
+        approach_min: 0,
+        outputs: vec![],
+        role: "tool forge".into(),
+    }
+}
+
+/// Forge tap: a splitter whose right output feeds the forge; ahead continues to the seller.
+/// A splitter skips an output that refuses, so the line keeps selling once the stage is full.
+fn tap_module() -> Module {
+    Module {
+        w: 3,
+        h: 1,
+        parts: vec![part("splitter", 1, 0, 0, 0, 1, 1)],
+        keep: vec![(0, 0)],
+        input: vec![((1, 0), 1 << 0)],
+        input2: vec![],
+        approach: vec![],
+        approach_min: 0,
+        outputs: vec![((1, 1), 0), ((2, 0), 1)],
+        role: "forge tap".into(),
+    }
+}
+
+/// Refinery (3x3, no input), output ahead of the middle lane.
+fn refinery_module(setting: i32) -> Module {
+    Module {
+        w: 3,
+        h: 3,
+        parts: vec![part("refinery", 0, 0, 0, setting, 3, 3)],
+        keep: vec![],
+        input: vec![],
+        input2: vec![],
+        approach: vec![],
+        approach_min: 0,
+        outputs: vec![((1, 3), 0)],
+        role: "refinery".into(),
+    }
+}
+
+/// Assembly bank of `k` plants (rot +x) between a metal row (z=2) and a plastic row (z=6).
+/// Each row has a splitter per plant whose side output enters the plant's port; whatever passes
+/// every plant leaves the row as overflow. Products drop through a crossing on the metal row into
+/// a collector row (z=0).
+///
+/// ```text
+/// z=7  .  K  .  .  .  K  .  .      K = keep (unused splitter output)
+/// z=6  >  S  >  >  >  S  >  >   -> plastic overflow
+/// z=5  A  A  A  .  A  A  A  .
+/// z=4  A  A  A  v  A  A  A  v      A = assembly plant, output at its +x side
+/// z=3  A  A  A  v  A  A  A  v
+/// z=2  >  S  >  X  >  S  >  X   -> metal overflow       X = crossing
+/// z=1  .  K  .  v  .  K  .  v
+/// z=0  .  .  .  >  >  >  >  >   -> products
+/// ```
+fn assembly_module(a: &AssemblyPlan) -> Module {
+    let k = a.count.max(1) as i32;
+    let job = a.job as i32;
+    let mut parts = Vec::new();
+    let mut keep = Vec::new();
+    for i in 0..k {
+        let x = 4 * i;
+        parts.push(part("assembly", x, 3, 1, job, 3, 3));
+        for (dx, def) in [(0, "belt"), (1, "splitter"), (2, "belt"), (3, "crossing")] {
+            parts.push(part(
+                def,
+                x + dx,
+                2,
+                if def == "crossing" { 0 } else { 1 },
+                0,
+                1,
+                1,
+            ));
+        }
+        for (dx, def) in [(0, "belt"), (1, "splitter"), (2, "belt"), (3, "belt")] {
+            parts.push(part(def, x + dx, 6, 1, 0, 1, 1));
+        }
+        for z in [4, 3, 1] {
+            parts.push(part("belt", x + 3, z, 2, 0, 1, 1));
+        }
+        keep.push((x + 1, 1));
+        keep.push((x + 1, 7));
+    }
+    for x in 3..4 * k {
+        parts.push(part("belt", x, 0, 1, 0, 1, 1));
+    }
+    Module {
+        w: 4 * k,
+        h: 8,
+        parts,
+        keep,
+        input: vec![((0, 2), (1 << 1) | (1 << 0))],
+        input2: vec![((0, 6), (1 << 1) | (1 << 2))],
+        approach: vec![],
+        approach_min: 0,
+        outputs: vec![((4 * k, 0), 1), ((4 * k, 2), 1), ((4 * k, 6), 1)],
+        role: format!("assembly x{k}"),
+    }
+}
+
+/// Free cells that must stay reachable in front of a later-connected input.
+const APPROACH_AREA: usize = 60;
+/// Cells kept free straight out of each unused forge port.
+const FORGE_CORRIDOR: i32 = 5;
+
 /// A module instantiated at a world position.
+#[derive(Clone)]
 struct Placed {
     items: Vec<(Part, i32, i32, i32)>, // part, world x, z, rot
     cells: Vec<(i32, i32)>,
     keep: Vec<(i32, i32)>,
     input: InPort,
+    input2: InPort,
+    approach: Vec<(i32, i32)>,
     outputs: Vec<((i32, i32), i32)>,
 }
 
@@ -381,6 +537,14 @@ fn instantiate(m: &Module, ox: i32, oz: i32, r: i32) -> Placed {
             .map(|&((x, z), mk)| (tfo(x, z), rot_mask(mk, r)))
             .collect(),
     };
+    let input2 = InPort {
+        cells: m
+            .input2
+            .iter()
+            .map(|&((x, z), mk)| (tfo(x, z), rot_mask(mk, r)))
+            .collect(),
+    };
+    let approach = m.approach.iter().map(|&(x, z)| tfo(x, z)).collect();
     let outputs = m
         .outputs
         .iter()
@@ -391,6 +555,8 @@ fn instantiate(m: &Module, ox: i32, oz: i32, r: i32) -> Placed {
         cells,
         keep,
         input,
+        input2,
+        approach,
         outputs,
     }
 }
@@ -405,6 +571,28 @@ pub struct Builder<'a> {
     next_port: u32,
     pub notes: Vec<String>,
     sellers: Vec<InPort>,
+    /// Sink and forge tap per (group, line) of the plan being laid out.
+    sinks: HashMap<(usize, usize), (Sink, bool)>,
+    asm: Option<AsmState>,
+    /// The placed tool forge.
+    forge: Option<ForgeState>,
+}
+
+#[derive(Clone)]
+struct ForgeState {
+    ports: InPort,
+    /// Corridors out of unused ports, kept free for later taps.
+    hold: Vec<(i32, i32)>,
+}
+
+#[derive(Clone)]
+struct AsmState {
+    plan: AssemblyPlan,
+    placed: bool,
+    /// The input set still waiting for its feed: (slot, cells).
+    pending: Option<(usize, InPort)>,
+    /// Cell in front of the waiting input, kept free until it is connected.
+    hold: Option<(i32, i32)>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -415,6 +603,8 @@ struct Tag {
 }
 
 const NONE: usize = usize::MAX;
+/// Port id marking cells held for cranes that are placed later.
+const CRANE_HOLD: u32 = u32::MAX - 7;
 
 impl<'a> Builder<'a> {
     pub fn new(data: &'a GameData, deck: &'a Deck) -> Builder<'a> {
@@ -441,6 +631,36 @@ impl<'a> Builder<'a> {
             next_port: 1,
             notes: vec![],
             sellers: vec![],
+            sinks: HashMap::new(),
+            asm: None,
+            forge: None,
+        }
+    }
+
+    /// Remember where each line of `plan` ends (seller, assembly bank, forge tap).
+    pub fn set_plan(&mut self, plan: &Plan) {
+        self.sinks.clear();
+        for (g, gp) in plan.groups.iter().enumerate() {
+            for (l, lp) in gp.lines.iter().enumerate() {
+                self.sinks.insert((g, l), (lp.sink, lp.forge_tap));
+            }
+        }
+        self.asm = plan.assembly.as_ref().map(|a| AsmState {
+            plan: a.clone(),
+            placed: false,
+            pending: None,
+            hold: None,
+        });
+        self.forge = None;
+    }
+
+    /// Whether every planned hub input got its feed.
+    pub fn hubs_connected(&self) -> Result<(), String> {
+        match &self.asm {
+            Some(a) if !a.placed || a.pending.is_some() => {
+                Err("the assembly bank did not get both feeds".into())
+            }
+            _ => Ok(()),
         }
     }
 
@@ -643,7 +863,10 @@ impl<'a> Builder<'a> {
         let (fx, fz) = if rot & 1 == 1 { (sz, sx) } else { (sx, sz) };
         for cz in z..z + fz {
             for cx in x..x + fx {
-                if self.grid.get(cx, cz) != Cell::Free {
+                if !matches!(
+                    self.grid.get(cx, cz),
+                    Cell::Free | Cell::Reserved(CRANE_HOLD)
+                ) {
                     return Err(format!("crane at ({x},{z}) does not fit"));
                 }
             }
@@ -663,10 +886,32 @@ impl<'a> Builder<'a> {
             fixed,
         );
         let (oc, d) = self.crane_out(x, z, rot);
-        if self.grid.get(oc.0, oc.1) != Cell::Free {
-            return Err(format!("crane at ({x},{z}) has a blocked exit"));
+        match self.grid.get(oc.0, oc.1) {
+            Cell::Free => {}
+            Cell::Reserved(CRANE_HOLD) => self.grid.set(oc.0, oc.1, Cell::Free),
+            _ => return Err(format!("crane at ({x},{z}) has a blocked exit")),
         }
         Ok(self.reserve(oc, d))
+    }
+
+    /// Hold every chosen crane footprint and exit cell so earlier groups do not build on them.
+    fn hold_cranes(&mut self, pos: &[(i32, i32, i32)]) {
+        let (sx, sz) = size_of(self.data, "crane");
+        for &(x, z, rot) in pos {
+            let (fx, fz) = if rot & 1 == 1 { (sz, sx) } else { (sx, sz) };
+            let (oc, _) = self.crane_out(x, z, rot);
+            let mut cells: Vec<(i32, i32)> = vec![oc];
+            for cz in z..z + fz {
+                for cx in x..x + fx {
+                    cells.push((cx, cz));
+                }
+            }
+            for (cx, cz) in cells {
+                if self.grid.get(cx, cz) == Cell::Free {
+                    self.grid.set(cx, cz, Cell::Reserved(CRANE_HOLD));
+                }
+            }
+        }
     }
 
     // -------------------------------------------------------------------- module placement
@@ -767,18 +1012,36 @@ impl<'a> Builder<'a> {
         tag: Tag,
         need_after: usize,
     ) -> Result<Vec<OutPort>, String> {
-        let anchor = src
-            .first()
-            .map(|s| s.cell)
+        let s: Vec<(OutPort, usize)> = src.iter().map(|&o| (o, 0)).collect();
+        self.place_module(m, &s, tag, need_after, None).map(|r| r.0)
+    }
+
+    /// Place module `m`, routing each source into input set 0 or 1 of the module.
+    /// Candidates are ordered by distance to `anchor` (default: the first source).
+    fn place_module(
+        &mut self,
+        m: &Module,
+        src: &[(OutPort, usize)],
+        tag: Tag,
+        need_after: usize,
+        anchor: Option<(i32, i32)>,
+    ) -> Result<(Vec<OutPort>, Placed), String> {
+        let anchor = anchor
+            .or_else(|| src.first().map(|s| s.0.cell))
             .unwrap_or((self.deck.w / 2, self.deck.h / 2));
         let mut cands: Vec<(i64, i32, i32, i32)> = Vec::new();
         for r in 0..4 {
             let (bw, bh) = if r & 1 == 1 { (m.h, m.w) } else { (m.w, m.h) };
             for oz in -1..=self.deck.h - bh + 1 {
                 for ox in -1..=self.deck.w - bw + 1 {
-                    // cheap pre-check on the module's input cell distance
+                    // cheap pre-check on the distance of the module's entry (or its body)
                     let p = instantiate(m, ox, oz, r);
-                    let (ic, _) = p.input.cells[0];
+                    let ic = match src.first() {
+                        Some((_, 1)) => p.input2.cells.first().map(|c| c.0),
+                        _ => p.input.cells.first().map(|c| c.0),
+                    }
+                    .or_else(|| p.cells.first().copied())
+                    .unwrap_or((ox, oz));
                     let d = ((ic.0 - anchor.0).abs() + (ic.1 - anchor.1).abs()) as i64;
                     cands.push((d, ox, oz, r));
                 }
@@ -823,8 +1086,9 @@ impl<'a> Builder<'a> {
             let mut total = 0i64;
             let mut ok = outs_ok;
             if ok {
-                for s in src {
-                    match self.route(s, &p.input, &[]) {
+                for (s, slot) in src {
+                    let dst = if *slot == 1 { &p.input2 } else { &p.input };
+                    match self.route(s, dst, &[]) {
                         Some(path) => {
                             total += path.len() as i64;
                             for &(x, z, _) in &path {
@@ -837,6 +1101,24 @@ impl<'a> Builder<'a> {
                             break;
                         }
                     }
+                }
+            }
+            if ok && !p.approach.is_empty() {
+                let good = p
+                    .approach
+                    .iter()
+                    .filter(|&&c| {
+                        self.grid.get(c.0, c.1) == Cell::Free
+                            && self.free_area_from(c, APPROACH_AREA) >= APPROACH_AREA
+                    })
+                    .count();
+                let need = if m.approach_min == 0 {
+                    p.approach.len()
+                } else {
+                    m.approach_min
+                };
+                if good < need {
+                    ok = false;
                 }
             }
             if ok && need_after > 0 {
@@ -857,11 +1139,12 @@ impl<'a> Builder<'a> {
         }
         let (_, ox, oz, r, routes) = best.ok_or_else(|| format!("no room for {}", m.role))?;
         let p = instantiate(m, ox, oz, r);
-        for (s, path) in src.iter().zip(routes.iter()) {
+        for ((s, _), path) in src.iter().zip(routes.iter()) {
             self.release(s);
             self.lay_route(path, tag);
         }
-        Ok(self.commit(m, &p, tag))
+        let outs = self.commit(m, &p, tag);
+        Ok((outs, p))
     }
 
     fn lay_route(&mut self, path: &[(i32, i32, i32)], tag: Tag) {
@@ -1028,14 +1311,181 @@ impl<'a> Builder<'a> {
             )?;
             cur = outs;
         }
-        self.finish_to_seller(
-            cur[0],
-            Tag {
-                group: g,
-                line: li,
-                stage: NONE,
-            },
-        )
+        self.finish_line(cur[0], g, li)
+    }
+
+    /// End of a line: seller, assembly bank input, or a forge tap in front of the seller.
+    fn finish_line(&mut self, src: OutPort, g: usize, li: usize) -> Result<(), String> {
+        let tag = Tag {
+            group: g,
+            line: li,
+            stage: NONE,
+        };
+        let (sink, tap) = self
+            .sinks
+            .get(&(g, li))
+            .copied()
+            .unwrap_or((Sink::Seller, false));
+        match sink {
+            Sink::Assembly(slot) => self.feed_assembly(src, slot),
+            Sink::Seller if tap => self.tap_then_sell(src, tag),
+            Sink::Seller => self.finish_to_seller(src, tag),
+        }
+    }
+
+    /// Splitter in front of the seller; its side output feeds the tool forge.
+    fn tap_then_sell(&mut self, src: OutPort, tag: Tag) -> Result<(), String> {
+        let m = tap_module();
+        let outs = self.place_after(&m, &[src], tag, 12)?;
+        self.feed_forge(outs[1], tag)?;
+        self.finish_to_seller(outs[0], tag)
+    }
+
+    fn forge_taps(&self) -> usize {
+        self.sinks.values().filter(|s| s.1).count()
+            + self
+                .asm
+                .as_ref()
+                .map(|a| a.plan.forge_tap as usize)
+                .unwrap_or(0)
+    }
+
+    /// Feed the tool forge: the first tap places it, later taps route to a free port.
+    fn feed_forge(&mut self, src: OutPort, tag: Tag) -> Result<(), String> {
+        if let Some(fs) = self.forge.clone() {
+            self.unhold(&fs.hold);
+            let res = match self.route(&src, &fs.ports, &[]) {
+                Some(path) => {
+                    self.release(&src);
+                    self.lay_route(&path, tag);
+                    Ok(())
+                }
+                None => {
+                    // the forge's free ports are walled in: this tap keeps selling everything
+                    self.bp.keepouts.push(src.cell);
+                    self.notes.push(
+                        "a forge tap could not reach the tool forge; that line sells everything"
+                            .into(),
+                    );
+                    Ok(())
+                }
+            };
+            let hold = self.hold_cells(&fs.hold);
+            if let Some(f) = self.forge.as_mut() {
+                f.hold = hold;
+            }
+            return res;
+        }
+        let mut m = forge_module();
+        let taps = self.forge_taps();
+        if taps > 1 {
+            m.approach = vec![(-1, 1), (3, 1), (1, -1)];
+            m.approach_min = (taps - 1).min(2);
+        }
+        let placed = match self.place_module(&m, &[(src, 0)], tag, 0, None) {
+            Ok((_, p)) => p,
+            Err(_) => {
+                self.bp.keepouts.push(src.cell);
+                self.notes
+                    .push("no room for the tool forge next to its first tap".into());
+                return Ok(());
+            }
+        };
+        let mut hold = Vec::new();
+        if taps > 1 {
+            // a corridor straight out of every free port
+            let mut cells = Vec::new();
+            for (c, ip) in placed.approach.iter().zip(placed.input.cells.iter()) {
+                let (dx, dz) = (c.0 - ip.0 .0, c.1 - ip.0 .1);
+                for k in 0..FORGE_CORRIDOR {
+                    cells.push((c.0 + k * dx, c.1 + k * dz));
+                }
+            }
+            hold = self.hold_cells(&cells);
+        }
+        self.forge = Some(ForgeState {
+            ports: placed.input,
+            hold,
+        });
+        Ok(())
+    }
+
+    fn hold_cells(&mut self, cells: &[(i32, i32)]) -> Vec<(i32, i32)> {
+        let mut held = Vec::new();
+        for &(x, z) in cells {
+            if self.grid.get(x, z) == Cell::Free {
+                self.grid.set(x, z, Cell::Keep);
+                held.push((x, z));
+            }
+        }
+        held
+    }
+
+    fn unhold(&mut self, cells: &[(i32, i32)]) {
+        for &(x, z) in cells {
+            if self.grid.get(x, z) == Cell::Keep && !self.bp.keepouts.contains(&(x, z)) {
+                self.grid.set(x, z, Cell::Free);
+            }
+        }
+    }
+
+    /// Route a feed into the assembly bank, placing the bank with the first feed.
+    fn feed_assembly(&mut self, src: OutPort, slot: usize) -> Result<(), String> {
+        let st = self
+            .asm
+            .clone()
+            .ok_or_else(|| "no assembly bank planned".to_string())?;
+        let tag = Tag {
+            group: NONE,
+            line: NONE,
+            stage: NONE,
+        };
+        if st.placed {
+            let (ps, ip) = st
+                .pending
+                .ok_or_else(|| "assembly bank fed twice".to_string())?;
+            if ps != slot {
+                return Err("assembly bank fed twice on one side".into());
+            }
+            if let Some(h) = st.hold {
+                self.unhold(&[h]);
+            }
+            let path = self
+                .route(&src, &ip, &[])
+                .ok_or_else(|| "cannot reach the assembly bank".to_string())?;
+            self.release(&src);
+            self.lay_route(&path, tag);
+            if let Some(a) = self.asm.as_mut() {
+                a.pending = None;
+            }
+            return Ok(());
+        }
+        let mut m = assembly_module(&st.plan);
+        let other = 1 - slot.min(1);
+        // the later feed enters the other row from -x
+        m.approach = vec![if other == 0 { (-1, 2) } else { (-1, 6) }];
+        let (outs, placed) = self.place_module(&m, &[(src, slot.min(1))], tag, 30, None)?;
+        let ip = if other == 0 {
+            placed.input.clone()
+        } else {
+            placed.input2.clone()
+        };
+        // keep the cell in front of the waiting input free until its feed arrives
+        let hold = self.hold_cells(&placed.approach).first().copied();
+        if let Some(a) = self.asm.as_mut() {
+            a.placed = true;
+            a.pending = Some((other, ip));
+            a.hold = hold;
+        }
+        (|| {
+            if st.plan.forge_tap {
+                self.tap_then_sell(outs[0], tag)?;
+            } else {
+                self.finish_to_seller(outs[0], tag)?;
+            }
+            self.finish_to_seller(outs[1], tag)?;
+            self.finish_to_seller(outs[2], tag)
+        })()
     }
 
     fn finish_to_seller(&mut self, src: OutPort, tag: Tag) -> Result<(), String> {
@@ -1088,6 +1538,30 @@ impl<'a> Builder<'a> {
             let c = &plan.cranes[ci];
             outs.push(self.place_crane(x, z, r, c.setting(), gi, c.fixed.is_some())?);
         }
+        if let Source::Refinery { count, setting } = gp.source {
+            let need: usize = gp.lines.iter().map(|l| self.line_area(l)).sum();
+            let mut anchor = None;
+            for k in 0..count.max(1) {
+                let m = refinery_module(setting);
+                let tag = Tag {
+                    group: gi,
+                    line: NONE,
+                    stage: NONE,
+                };
+                let (o, _) = self.place_module(
+                    &m,
+                    &[],
+                    tag,
+                    if k == 0 { need.min(300) } else { 0 },
+                    anchor,
+                )?;
+                anchor = Some(o[0].cell);
+                outs.push(o[0]);
+            }
+        }
+        if outs.is_empty() {
+            return Ok(());
+        }
         let tag = Tag {
             group: gi,
             line: NONE,
@@ -1136,14 +1610,7 @@ impl<'a> Builder<'a> {
                     // continue the line from the first stage's output
                     let src = o[0];
                     if tail.stages.is_empty() {
-                        return self.finish_to_seller(
-                            src,
-                            Tag {
-                                group: gi,
-                                line: 0,
-                                stage: NONE,
-                            },
-                        );
+                        return self.finish_line(src, gi, 0);
                     }
                     tail.cat = l.cat;
                     return self.build_line_from(src, &tail, gi, 0, 1);
@@ -1190,6 +1657,8 @@ impl<'a> Builder<'a> {
                 self.bp.clone(),
                 self.next_port,
                 self.sellers.clone(),
+                self.asm.clone(),
+                self.forge.clone(),
             );
             match self.try_sorted_group(gp, gi, &outs, &cats_per_line, perm, tag) {
                 Ok(()) => return Ok(()),
@@ -1199,6 +1668,8 @@ impl<'a> Builder<'a> {
                     self.bp = snapshot.1;
                     self.next_port = snapshot.2;
                     self.sellers = snapshot.3;
+                    self.asm = snapshot.4;
+                    self.forge = snapshot.5;
                 }
             }
         }
@@ -1224,7 +1695,7 @@ impl<'a> Builder<'a> {
                         }
                     }
                 }
-                Kind::Machine => {
+                Kind::Machine | Kind::Vault => {
                     let d = self.data.building(&it.def).unwrap();
                     let (ox, oz) = turn(d.size_x, d.size_z, 0, 0, it.rot);
                     ip.cells.push(((it.x + ox, it.z + oz), 1 << it.rot));
@@ -1263,14 +1734,7 @@ impl<'a> Builder<'a> {
                 need,
             )?;
         }
-        self.finish_to_seller(
-            cur[0],
-            Tag {
-                group: g,
-                line: li,
-                stage: NONE,
-            },
-        )
+        self.finish_line(cur[0], g, li)
     }
 
     fn try_sorted_group(
@@ -1313,14 +1777,7 @@ impl<'a> Builder<'a> {
             let line_idx = gp.lines.iter().position(|l| l.cat == cats[0]).unwrap();
             let l = &gp.lines[line_idx];
             if l.stages.is_empty() {
-                self.finish_to_seller(
-                    src,
-                    Tag {
-                        group: gi,
-                        line: line_idx,
-                        stage: NONE,
-                    },
-                )?;
+                self.finish_line(src, gi, line_idx)?;
             } else {
                 self.build_line(src, l, gi, line_idx)?;
             }
@@ -1373,10 +1830,12 @@ pub fn layout(
     let mut last = String::from("no attempt");
     for a in 0..attempts.max(1) {
         let mut b = Builder::new(data, deck);
+        b.set_plan(plan);
         let pos = match b.choose_cranes(&fixed, plan.cranes.len(), a as u64 * 7) {
             Some(p) => p,
             None => return Err("not enough legal crane positions in the open deck zones".into()),
         };
+        b.hold_cranes(&pos);
         // fixed cranes keep their index order; others follow
         let mut ok = true;
         // Build groups in order of decreasing size (largest lines get the best space).
@@ -1393,6 +1852,27 @@ pub fn layout(
         if a % 2 == 1 {
             order.reverse();
         }
+        // groups feeding the assembly bank go first and together, so both feeds find it
+        if let Some(asm) = &plan.assembly {
+            let feeds = [asm.metal.0, asm.plastic.0];
+            order.sort_by_key(|g| !feeds.contains(g));
+        }
+        // then the groups that feed the tool forge, so its free ports stay reachable
+        let taps = |g: usize| {
+            plan.groups[g].lines.iter().any(|l| l.forge_tap)
+                || plan
+                    .assembly
+                    .as_ref()
+                    .is_some_and(|a| a.forge_tap && (a.metal.0 == g || a.plastic.0 == g))
+        };
+        let asm_g: Vec<usize> = plan
+            .assembly
+            .as_ref()
+            .map(|a| vec![a.metal.0, a.plastic.0])
+            .unwrap_or_default();
+        order.sort_by_key(|&g| (!asm_g.contains(&g), !taps(g)));
+        // refineries need no deck edge: they take what is left
+        order.sort_by_key(|&g| plan.groups[g].source != super::plan::Source::Cranes);
         for g in order {
             if let Err(e) = b.build_group(plan, g, &pos) {
                 last = e;
@@ -1401,6 +1881,10 @@ pub fn layout(
             }
         }
         if ok {
+            if let Err(e) = b.hubs_connected() {
+                last = e;
+                continue;
+            }
             return Ok(b.bp);
         }
     }

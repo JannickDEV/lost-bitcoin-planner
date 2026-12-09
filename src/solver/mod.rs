@@ -6,6 +6,7 @@
 
 pub mod deck;
 pub mod explain;
+pub mod goals;
 pub mod layout;
 pub mod plan;
 pub mod validate;
@@ -85,13 +86,43 @@ pub struct Solution {
     pub drone_rate_measured: bool,
 }
 
-/// Score of a measured candidate (higher is better).
-fn measured_key(obj: Objective, e: &Eval, cost: f64) -> (f64, f64) {
+/// Score of a measured candidate (higher is better). Goals whose events are too rare to measure
+/// in a short run (finds, forge deliveries) rank by the plan's expected rates; the simulation
+/// still proves that the layout routes them.
+fn measured_key(obj: Objective, p: &Plan, e: &Eval, cost: f64) -> (f64, f64) {
     match obj {
         Objective::Coins => (round4(e.income), -cost),
         Objective::Scrap => (round4(e.scrap), round4(e.income)),
         Objective::Roi => (round4(e.income / cost.max(1.0) * 3600.0), round4(e.income)),
+        Objective::Finds => (round4(p.extras.finds_caught_per_hour), round4(e.income)),
+        Objective::Assembly => (round4(e.assembled * 3600.0), round4(e.income)),
+        Objective::Forge => (
+            plan::forge_score(&measured_forge(&p.extras, e)),
+            round4(e.income),
+        ),
     }
+}
+
+/// Forge supply as the simulation measured it (taps that could not be laid out deliver nothing).
+pub fn measured_forge(ex: &plan::PlanExtras, e: &Eval) -> plan::PlanExtras {
+    let mut ex = ex.clone();
+    ex.forge_covered = 0;
+    let mut eta = 0.0f64;
+    for f in ex.forge.iter_mut() {
+        f.per_hour = e.forge_took.get(f.good as usize).copied().unwrap_or(0.0) * 3600.0;
+        if f.per_hour > 0.0 {
+            ex.forge_covered += 1;
+            eta = eta.max(f.remaining as f64 / f.per_hour);
+        } else {
+            f.product = None;
+        }
+    }
+    ex.forge_eta_hours = if ex.forge_goods > 0 && ex.forge_covered == ex.forge_goods {
+        Some(eta)
+    } else {
+        None
+    };
+    ex
 }
 
 fn round4(x: f64) -> f64 {
@@ -184,9 +215,9 @@ pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solutio
                 });
                 let better = match &best {
                     None => true,
-                    Some((_, _, be, bc)) => {
-                        measured_key(cons.objective, &ev, cost)
-                            > measured_key(cons.objective, be, *bc)
+                    Some((bp_, _, be, bc)) => {
+                        measured_key(cons.objective, &p, &ev, cost)
+                            > measured_key(cons.objective, bp_, be, *bc)
                     }
                 };
                 if better {
@@ -203,7 +234,7 @@ pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solutio
             }),
         }
     }
-    let (plan, bp, eval, cost) = best.ok_or_else(|| {
+    let (mut plan, bp, eval, cost) = best.ok_or_else(|| {
         format!(
             "no candidate could be laid out: {}",
             cands
@@ -213,6 +244,9 @@ pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solutio
                 .join("; ")
         )
     })?;
+    if !plan.extras.forge.is_empty() {
+        plan.extras = measured_forge(&plan.extras, &eval);
+    }
     let violations = validate::check(
         data,
         &deck,

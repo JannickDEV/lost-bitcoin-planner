@@ -51,6 +51,9 @@ impl Cargo {
             value,
         }
     }
+    /// `scrap` marker of synthetic hands-only finds (no real scrap type index is negative).
+    pub const FIND_SCRAP: i32 = -2;
+
     pub fn golden(&self) -> bool {
         self.stage == 0 && self.variant == 1
     }
@@ -240,6 +243,13 @@ pub struct Sim {
     drone_due: Vec<f64>,
     /// Per-crane drone history imported from a save (rate and replayed cargo groups).
     pub drone_logs: std::collections::HashMap<usize, drones::DroneLog>,
+    /// `ForgeWants` / `ForgeTook` state of the tool forge (None = the forge accepts nothing).
+    pub forge_line: Option<crate::solver::goals::ForgeLine>,
+    /// Items taken by forges per forge good (metrics).
+    pub forge_took: [u64; crate::solver::goals::FORGE_GOODS],
+    /// Finds kept by vaults and finds burned at sellers (metrics).
+    pub finds_kept: u64,
+    pub finds_sold: u64,
 }
 
 impl Sim {
@@ -309,6 +319,10 @@ impl Sim {
             drone_unload_cap: 1.0 / drones::UNLOAD_SECONDS,
             drone_due: Vec::new(),
             drone_logs: std::collections::HashMap::new(),
+            forge_line: None,
+            forge_took: [0; crate::solver::goals::FORGE_GOODS],
+            finds_kept: 0,
+            finds_sold: 0,
         }
     }
 
@@ -548,10 +562,10 @@ impl Sim {
         }
     }
 
-    /// `FactorySim.IsFind` (game delegate): raw golden cargo. Hands-only scrap types never come
-    /// from the planner's synthetic feed; imported saves mark them with `variant == 1` too.
-    fn is_find(&self, c: &Cargo) -> bool {
-        c.stage == 0 && c.variant == 1
+    /// `FactorySim.IsFind` (game delegate): raw cargo that is golden or of a hands-only scrap
+    /// type. The synthetic feed marks hands-only finds with `scrap == Cargo::FIND_SCRAP`.
+    pub fn is_find(&self, c: &Cargo) -> bool {
+        c.stage == 0 && (c.variant == 1 || c.scrap == Cargo::FIND_SCRAP)
     }
 
     /// `FactorySim.Offer`: the single transfer primitive.
@@ -579,6 +593,9 @@ impl Sim {
         }
         let kind = self.kind(t);
         if kind == Kind::Seller {
+            if self.is_find(&c) {
+                self.finds_sold += 1;
+            }
             self.sold_count += 1;
             self.sold_value += c.value;
             let e = self
@@ -624,8 +641,24 @@ impl Sim {
                 }
             }
             Kind::Forge => {
-                // ForgeWants: the tool forge minigame is outside the planner; it accepts nothing.
-                refuse = true;
+                // ForgeWants(forge, c) = Wants(c, Waiting(forge, ForgeGoods.Of(c)))
+                let good = crate::solver::goals::forge_good_of(c.stage, c.group);
+                let p = &self.buildings[t];
+                let waiting = (0..3)
+                    .filter(|&i| {
+                        p.has_in[i]
+                            && crate::solver::goals::forge_good_of(p.inp[i].stage, p.inp[i].group)
+                                == good
+                    })
+                    .count() as i32;
+                let ok = self
+                    .forge_line
+                    .as_ref()
+                    .map(|f| f.wants(c.stage, c.group, c.variant, waiting))
+                    .unwrap_or(false);
+                if !ok {
+                    refuse = true;
+                }
             }
             Kind::Vault => {
                 if self.buildings[t].kept.len() as i32 >= self.settings.vault_places.max(1)
@@ -758,6 +791,9 @@ impl Sim {
         self.sold_by_kind.clear();
         self.sold_count = 0;
         self.sold_value = 0.0;
+        self.forge_took = [0; crate::solver::goals::FORGE_GOODS];
+        self.finds_kept = 0;
+        self.finds_sold = 0;
         self.clock = 0.0;
     }
 
@@ -1265,6 +1301,8 @@ impl Sim {
             }
             p.kept.push(inp);
             p.has_in[0] = false;
+            self.finds_kept += 1;
+            let p = &mut self.buildings[v];
             p.progress = 0.0;
             return;
         }
@@ -1299,6 +1337,13 @@ impl Sim {
                 }
                 p.progress = 0.0;
                 p.has_in[s] = false;
+                // ForgeTook -> ForgeSystem.Took(cargo)
+                let c = p.inp[s];
+                if let Some(fl) = self.forge_line.as_mut() {
+                    if let Some(g) = fl.took(c.stage, c.group, c.variant) {
+                        self.forge_took[g] += 1;
+                    }
+                }
             }
         }
     }

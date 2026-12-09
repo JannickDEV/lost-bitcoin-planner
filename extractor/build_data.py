@@ -37,6 +37,42 @@ def f32(x):
     return struct.unpack('<f', struct.pack('<f', x))[0]
 
 
+def finds_per_layer():
+    """Share of ordinary heap cells per layer that a crane delivers as Find cargo (HandsOnly but
+    not NotForCranes, plus golden cells), the data-carrier part of it, and what cranes set aside.
+    Same approximations as crane_scrap_tables.py (uniform hashes)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('cst', os.path.join(HERE, 'crane_scrap_tables.py'))
+    cst = importlib.util.module_from_spec(spec)
+    import sys
+    argv = sys.argv
+    sys.argv = [argv[0], RAW]
+    try:
+        spec.loader.exec_module(cst)
+    finally:
+        sys.argv = argv
+    layers = []
+    for L in range(1, 9):
+        probs, _ = cst.cell_probs(L)
+        ph = pn = ps = prest = 0.0
+        for tid, p in probs.items():
+            t = cst.BY_ID[tid]
+            h = cst.hands_only(t)
+            nf = cst.not_for_cranes(t)
+            if h:
+                ph += p
+            if nf:
+                pn += p
+            if h and not nf and t['dataCarrier']:
+                ps += p
+            if h or cst.crane_group(t) == 2:
+                prest += p
+        golden = cst.PG * (1.0 - ph)
+        layers.append({'layer': L, 'p_find': ph - pn + golden, 'p_stick': ps, 'p_golden': golden,
+                       'p_aside': pn, 'p_rest': prest - pn + golden})
+    return {'per_layer': layers, 'golden_one_in': cst.GOLD_ONE_IN}
+
+
 def main():
     enums = load('enums.json')
     stat_names = {int(k): v for k, v in enums['StatId'].items()}
@@ -172,6 +208,32 @@ def main():
         'economy': {'furnace_efficiency_stat': 20, 'price_percent_range': [100, 400]},
         'machine_recipes': machine_recipes,
         'job_lists': job_lists,
+    }
+
+    # ---- finds per heap layer (crane_scrap_tables.py model; JunkGrid.TypeAt / YardCraneFeed.Take)
+    factory['finds'] = finds_per_layer()
+
+    # ---- tool forge (ForgeDef "S", ForgeSystem.Needed/GoodFor/Took, ForgeGoods.Of/Matches)
+    forge = load('Forge.json')
+    factory['forge'] = {
+        'take_seconds': float(forge['takeSeconds']),
+        'goods': ['sheet', 'plate', 'filament', 'print', 'component', 'device', 'device_0', 'device_1',
+                  'device_2', 'build_0', 'build_1'],
+        'stages': [{'name': en(st['name']), 'description': en(st['description']),
+                    'needs': [{'good': n['good'], 'count': n['count'], 'variant': n['variant']}
+                              for n in st['needs']]} for st in forge['stages']],
+        'colossus_stat': 113,
+    }
+
+    # ---- vault and refinery extras
+    factory['vault'] = {
+        # FactoryManager.ShootSticksFromVaults: with stat 130 VaultSticks >= 0.5 one data carrier
+        # leaves a vault every 0.45 s while the stick station exists and StickStation.HasRoom.
+        'sticks_stat': 130, 'shoot_seconds': 0.45,
+    }
+    factory['refinery'] = {
+        # stat 128 RefineryFeed: OilPump.AddRefineries delivers drums automatically (rate not traced)
+        'feed_stat': 128, 'tank': 3, 'granulate_per_drum': 960, 'fuel_per_drum': 240,
     }
 
     out = {

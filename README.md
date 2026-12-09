@@ -79,6 +79,16 @@ It never shows you anything you haven't reached yet.
       A desktop window with a zoomable blueprint of your deck, or a terminal mode with an ASCII map and a JSON blueprint export.
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <h3>More than income</h3>
+      Plans 3D printers, assembly plants, vaults that catch finds such as USB sticks, refineries and the tool forge. Pick a goal: catch every find, assemble the most parts, or fill the forge's current stage fastest.
+    </td>
+    <td valign="top">
+      <h3>Built-in guide</h3>
+      A guide tab for your progress: product chains and values, print and assembly recipes, refinery output, find rates and vault capacity, and the forge's current needs. Only what you have unlocked.
+    </td>
+  </tr>
 </table>
 
 ## Download
@@ -194,6 +204,15 @@ lost_bitcoin_planner.exe --cli --auto-save --analyze-save
 # best payback within 50,000 coins, at most 20 machines, JSON blueprint
 lost_bitcoin_planner.exe --cli --auto-save --objective roi --budget 50000 --machines 20 --json plan.json
 
+# fill the tool forge's current stage, with one refinery helping out
+lost_bitcoin_planner.exe --cli --auto-save --objective forge --refineries 1
+
+# catch finds with room for 8 hours, never use assembly plants
+lost_bitcoin_planner.exe --cli --auto-save --objective finds --vault-hours 8 --no-assembly
+
+# print the guide for your progress
+lost_bitcoin_planner.exe --cli --auto-save --guide
+
 # open the GUI and solve right away, without the "Available to Unlock" section
 lost_bitcoin_planner.exe --auto-save --solve --hide-available
 ```
@@ -207,7 +226,12 @@ lost_bitcoin_planner.exe --auto-save --solve --hide-available
 | `--cli` | run in the terminal instead of opening the window |
 | `--save <file>` / `--auto-save` | import a save file / the newest save |
 | `--state <file>` / `--export-state <file>` | load / write upgrade levels as JSON (for manual editing) |
-| `--objective coins\|scrap\|roi` | optimisation objective (default `coins`) |
+| `--objective coins\|scrap\|roi\|finds\|assembly\|forge` | optimisation objective (default `coins`) |
+| `--no-vault` / `--vault-hours <h>` | sell finds instead of keeping them / vault room for this many hours of finds (default 4) |
+| `--no-assembly` / `--assembly-job <n>` | never use assembly plants / require this recipe (1-based, as in the guide) |
+| `--forge` | feed the tool forge's current stage (always on with `--objective forge`) |
+| `--refineries <n>` / `--refinery-mode auto\|granulate\|fuel` | refineries to run and what they make |
+| `--guide` | print the guide for your progress and exit |
 | `--budget <coins>` / `--no-budget` | budget; default with a save is coins + refund |
 | `--machines <n>` | maximum number of processing machines |
 | `--cranes <n>` | use exactly this many cranes |

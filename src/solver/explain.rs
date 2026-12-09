@@ -1,8 +1,9 @@
 //! Human-readable reasoning: ratios, why the plan is optimal, where the next bottleneck appears.
 //! Only names of buildings / upgrades already present in the plan or visible to the player are used.
 
+use super::goals;
 use super::layout::{cat_name, Blueprint};
-use super::plan::{Constraints, Ctx, Plan, CAT_METAL, CAT_PLASTIC, CAT_REST};
+use super::plan::{Constraints, Ctx, Plan, Sink, Source, CAT_METAL, CAT_PLASTIC, CAT_REST};
 use super::validate::Eval;
 use super::{Candidate, UpgradeRoi};
 use crate::data::{GameData, Kind};
@@ -17,7 +18,7 @@ pub fn stage_util(bp: &Blueprint, ev: &Eval, g: usize, l: usize, s: usize) -> Op
             it.group == g
                 && it.line == l
                 && it.stage == s
-                && matches!(it.kind, Kind::Machine | Kind::Assembler)
+                && matches!(it.kind, Kind::Machine | Kind::Assembler | Kind::Vault)
         })
         .map(|(i, _)| ev.items.get(i).map(|x| x.util).unwrap_or(0.0))
         .collect();
@@ -133,24 +134,60 @@ pub fn explain(
         ));
     }
     // lines and ratios
+    let pname = |key: (i32, i32, i32)| -> String {
+        goals::product_name(data, key).unwrap_or_else(|| "raw scrap".into())
+    };
+    let ending = |lp: &super::plan::LinePlan| -> String {
+        let name = pname(lp.product);
+        let sold = format!("{} at {:.2} coins each", name, r.sale(lp.value));
+        match (lp.sink, lp.forge_tap) {
+            (Sink::Assembly(_), _) => {
+                format!("feeds the assembly bank ({name}); what it cannot take is sold")
+            }
+            (_, true) => format!(
+                "a splitter sends {name} to the tool forge while it needs them, the rest is sold"
+            ),
+            _ => format!("sold as {sold}"),
+        }
+    };
     for (g, gp) in plan.groups.iter().enumerate() {
         let rate: f64 = gp.lines.iter().map(|l| l.rate).sum();
-        out.push(format!(
-            "Group {}: {} crane(s), {:.3} loads/s on one trunk belt ({} of the {:.2} items/s belt limit){}.",
-            g + 1,
-            gp.cranes.len(),
-            rate,
-            pct(rate / r.belt_capacity()),
-            r.belt_capacity(),
-            if gp.filter.is_none() { ", sorted by category" } else { ", filtered (no sorter needed)" }
-        ));
+        match gp.source {
+            Source::Cranes => out.push(format!(
+                "Group {}: {} crane(s), {:.3} loads/s on one trunk belt ({} of the {:.2} items/s belt limit){}.",
+                g + 1,
+                gp.cranes.len(),
+                rate,
+                pct(rate / r.belt_capacity()),
+                r.belt_capacity(),
+                if gp.filter.is_none() { ", sorted by category" } else { ", filtered (no sorter needed)" }
+            )),
+            Source::Refinery { count, setting } => {
+                let refinery = data
+                    .building("refinery")
+                    .map(|b| b.name.clone())
+                    .unwrap_or_default();
+                out.push(format!(
+                    "Group {}: {count}x {refinery} making {} ({:.3} items/s, {:.2} drums/h in total){}.",
+                    g + 1,
+                    pname(if setting == 1 { (3, 3, 0) } else { (1, 2, 0) }),
+                    rate,
+                    plan.extras.drums_per_hour,
+                    if ctx.refinery_fed {
+                        "; drums arrive automatically (the delivery rate of that chain is not modelled)"
+                    } else {
+                        "; each holds 3 drums, so refill them by hand"
+                    }
+                ));
+            }
+        }
         for (l, lp) in gp.lines.iter().enumerate() {
             if lp.stages.is_empty() {
                 out.push(format!(
-                    "  {}: {:.3}/s sold raw at {:.2} coins each.",
+                    "  {}: {:.3}/s {}.",
                     cat_name(lp.cat),
                     lp.rate,
-                    r.sale(lp.value)
+                    ending(lp)
                 ));
                 continue;
             }
@@ -175,12 +212,135 @@ pub fn explain(
                 ));
             }
             out.push(format!(
-                "  {}: {:.3}/s -> {} -> sold at {:.2} coins each.",
+                "  {}: {:.3}/s -> {} -> {}.",
                 cat_name(lp.cat),
                 lp.rate,
                 parts.join(" -> "),
-                r.sale(lp.value)
+                ending(lp)
             ));
+        }
+    }
+    let ex = &plan.extras;
+    // assembly bank
+    if let Some(a) = &plan.assembly {
+        let asm = data
+            .building("assembly")
+            .map(|b| b.name.clone())
+            .unwrap_or_default();
+        let job = &data.factory.job_lists.assembly[a.job];
+        let ins: Vec<String> = job
+            .inputs
+            .iter()
+            .map(|i| {
+                data.products
+                    .iter()
+                    .find(|p| p.id == i.product)
+                    .map(|p| p.name.clone())
+                    .unwrap_or_else(|| i.product.clone())
+            })
+            .collect();
+        let sim_rate = if ev.assembled > 0.0 {
+            format!(", sim {:.1}/h", ev.assembled * 3600.0)
+        } else {
+            String::new()
+        };
+        out.push(format!(
+            "Assembly: {}x {asm} making {} from {} ({:.1} s each). Planned {:.1} parts/h{sim_rate}, sold at {:.2} coins{}. Each feed passes one splitter per plant, so a plant takes what it needs and the rest flows on to a seller.",
+            a.count,
+            pname(a.product),
+            ins.join(" + "),
+            a.cycle,
+            a.rate * 3600.0,
+            r.sale(a.value),
+            if a.forge_tap { "; a splitter sends some to the tool forge" } else { "" }
+        ));
+    }
+    // finds and vaults
+    if ex.finds_per_hour <= 0.0 && ex.filtered_cranes > 0 {
+        out.push(format!(
+            "Finds: all {} cranes are filtered, so finds are set aside next to the cranes (not burned); no vault is needed. Pick them up by hand.",
+            ex.filtered_cranes
+        ));
+    } else if ex.finds_per_hour > 0.0 {
+        let mut t = format!(
+            "Finds: about {:.1} per hour reach the belts ({:.1} of them USB sticks), estimated from the scrap spawn tables over the {} cell rows your cranes dig",
+            ex.finds_per_hour,
+            ex.sticks_per_hour,
+            ctx.finds.reach_cells
+        );
+        if ex.vaults > 0 {
+            let vault = data
+                .building("vault")
+                .map(|b| b.name.clone())
+                .unwrap_or_default();
+            t += &format!(
+                ". {}x {vault} in front of the Rest seller catch them ({} places each{}).",
+                ex.vaults,
+                ex.vault_places,
+                ex.vault_full_hours
+                    .map(|h| format!(
+                        ", full after about {}; a full vault stops its line until you take items out",
+                        fmt_secs(h * 3600.0)
+                    ))
+                    .unwrap_or_default()
+            );
+            if ev.finds_sold > 0.0 {
+                t += " Warning: the simulation still saw finds reach a seller.";
+            }
+        } else if ex.finds_burned_per_hour > 0.0 {
+            t += ". No vault is planned, so they are sold with the Rest scrap.";
+        } else {
+            t += ".";
+        }
+        if ex.filtered_cranes > 0 {
+            t += &format!(
+                " {} filtered crane(s) set finds aside next to the crane instead (they are not burned).",
+                ex.filtered_cranes
+            );
+        }
+        out.push(t);
+    }
+    // tool forge
+    if let Some(ft) = &ctx.forge {
+        if cons.goals.forge {
+            let forge = data
+                .building("forge")
+                .map(|b| b.name.clone())
+                .unwrap_or_default();
+            if ft.line.ready {
+                out.push(format!(
+                    "{forge}: the current stage has everything it needs; finish it at the forge, then plan again."
+                ));
+            } else {
+                let parts: Vec<String> = ex
+                    .forge
+                    .iter()
+                    .map(|f| {
+                        let what = f.product.map(pname).unwrap_or_else(|| {
+                            goals::forge_good_label(data, ctx, f.good, ft.line.pv)
+                        });
+                        if f.per_hour > 0.0 {
+                            format!(
+                                "{} {what}: {:.1}/h -> {}",
+                                f.remaining,
+                                f.per_hour,
+                                fmt_secs(f.remaining as f64 / f.per_hour * 3600.0)
+                            )
+                        } else {
+                            format!("{} {what}: not supplied by this layout", f.remaining)
+                        }
+                    })
+                    .collect();
+                out.push(format!(
+                    "{forge} (current stage \"{}\"): {}.{}",
+                    ft.name,
+                    parts.join("; "),
+                    match ex.forge_eta_hours {
+                        Some(h) => format!(" Stage filled in about {}.", fmt_secs(h * 3600.0)),
+                        None => " Plan again once the supplied goods are done, or add a line (e.g. a refinery) for the rest.".into(),
+                    }
+                ));
+            }
         }
     }
     // why optimal

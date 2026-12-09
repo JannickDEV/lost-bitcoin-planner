@@ -457,3 +457,194 @@ fn metal_rich_drone_mix_is_planned_and_simulated() {
     let sol = assert_valid(&d, &st, Objective::Coins);
     assert!(sol.eval.drone_loads > 0.0);
 }
+
+// ------------------------------------------------------------------------------ goals + guide
+
+/// Buy `id` at `level`, buying its prerequisites first.
+fn buy(d: &GameData, st: &mut PlayerState, id: &str, level: i32) {
+    let p = Progression::new(d);
+    if p.level(st, id) >= level {
+        return;
+    }
+    let u = d
+        .upgrades
+        .iter()
+        .find(|u| u.id == id)
+        .unwrap_or_else(|| panic!("unknown upgrade {id}"))
+        .clone();
+    if u.needs_factory && id != "factory" {
+        buy(d, st, "factory", 1);
+    }
+    if let Some(r) = u.requires.as_deref().filter(|r| !r.is_empty()) {
+        buy(d, st, r, u.requires_level.max(1));
+    }
+    if let Some(r) = u.also_requires.as_deref().filter(|r| !r.is_empty()) {
+        buy(d, st, r, 1);
+    }
+    p.set_level(st, id, level)
+        .unwrap_or_else(|e| panic!("{id}: {e}"));
+}
+
+/// Late state plus the machines beyond the basic chains (printer, assembly, vault, refinery, forge).
+fn machines(d: &GameData) -> PlayerState {
+    let mut st = late(d);
+    for id in [
+        "fab_printer",
+        "fab_assembly",
+        "fab_vault",
+        "fab_refinery",
+        "fab_forge",
+    ] {
+        buy(d, &mut st, id, 1);
+    }
+    st
+}
+
+/// Product names the state cannot make (stage >= 1), plus every forge stage but the current one.
+fn hidden_goods(d: &GameData, st: &PlayerState) -> Vec<String> {
+    use planner::data::MachineType;
+    use planner::solver::plan::{chain, CAT_METAL, CAT_PLASTIC};
+    let p = Progression::new(d);
+    let stats = p.stats(st);
+    let usable = p.usable_buildings(st, &stats);
+    let mut ok: HashSet<String> = HashSet::new();
+    let key_name = |k: (i32, &str, i32)| {
+        d.products
+            .iter()
+            .find(|x| x.stage == k.0 && x.group == k.1 && x.variant == k.2)
+            .map(|x| x.name.clone())
+    };
+    for (cat, g) in [(CAT_METAL, "Metal"), (CAT_PLASTIC, "Plastic")] {
+        for (n, (id, _)) in chain(cat).iter().enumerate() {
+            if !usable.contains(*id) {
+                break;
+            }
+            if *id != "printer" {
+                ok.extend(key_name((n as i32 + 1, g, 0)));
+            }
+        }
+    }
+    for m in [
+        MachineType::Printer,
+        MachineType::Assembly,
+        MachineType::Hightech,
+    ] {
+        for j in p.usable_jobs(st, &stats, m) {
+            let job = &d.factory.job_lists.for_machine(m)[j];
+            ok.extend(d.product(&job.product).map(|x| x.name.clone()));
+            for i in &job.inputs {
+                ok.extend(d.product(&i.product).map(|x| x.name.clone()));
+            }
+        }
+    }
+    if usable.contains("refinery") {
+        ok.extend(key_name((1, "Plastic", 0)));
+        ok.extend(key_name((3, "Rest", 0)));
+    }
+    let mut v: Vec<String> = d
+        .products
+        .iter()
+        .filter(|x| x.stage >= 1 && !ok.contains(&x.name))
+        .map(|x| x.name.clone())
+        .collect();
+    let cur = st
+        .forge
+        .as_ref()
+        .map(|f| f.stage.max(0) as usize)
+        .unwrap_or(0);
+    for (i, s) in d.factory.forge.stages.iter().enumerate() {
+        if i != cur || !usable.contains("forge") {
+            v.push(s.name.clone());
+        }
+    }
+    v.retain(|n| n.len() > 3 && !ok.contains(n));
+    v
+}
+
+#[test]
+fn guide_never_mentions_locked_things() {
+    let d = data();
+    for st in [early(&d), mid(&d), late(&d), machines(&d)] {
+        let g = planner::guide::build(&d, &st);
+        assert!(!g.is_empty());
+        let text = planner::guide::text(&g);
+        for name in hidden_names(&d, &st, true)
+            .into_iter()
+            .chain(hidden_goods(&d, &st))
+        {
+            for s in &g {
+                for (i, r) in s.rows.iter().enumerate() {
+                    if r.text.contains(&name) || r.head.contains(&name) {
+                        eprintln!(
+                            "LEAK in section '{}' row {} (head {})",
+                            s.title,
+                            i,
+                            r.head.contains(&name)
+                        );
+                    }
+                }
+            }
+            assert!(!text.contains(&name), "guide leaks a hidden name");
+        }
+        // the building list only shows buildings the player can place
+        let p = Progression::new(&d);
+        let usable = p.usable_buildings(&st, &p.stats(&st));
+        let names: HashSet<String> = d
+            .buildings
+            .iter()
+            .filter(|b| usable.contains(&b.id))
+            .map(|b| b.name.clone())
+            .collect();
+        let sec = g.iter().find(|s| s.title == "Your buildings").unwrap();
+        for r in &sec.rows {
+            assert!(names.contains(&r.head), "guide lists a locked building");
+        }
+    }
+}
+
+fn goal_opts(obj: Objective) -> Options {
+    let mut o = quick_opts(obj);
+    o.constraints.goals.forge = obj == Objective::Forge;
+    o
+}
+
+#[test]
+fn goal_objectives_are_valid_and_spoiler_free() {
+    let d = data();
+    let st = machines(&d);
+    let p = Progression::new(&d);
+    let stats = p.stats(&st);
+    let usable = p.usable_buildings(&st, &stats);
+    for obj in [Objective::Finds, Objective::Assembly, Objective::Forge] {
+        let mut o = goal_opts(obj);
+        if obj == Objective::Forge {
+            o.constraints.goals.refineries = 1;
+        }
+        let sol = solver::solve(&d, &st, &o).unwrap();
+        assert!(sol.violations.is_empty(), "{obj:?}: {:?}", sol.violations);
+        for it in &sol.blueprint.items {
+            assert!(usable.contains(&it.def), "layout uses a locked building");
+        }
+        let refused: f64 = sol.eval.items.iter().map(|i| i.refused).sum();
+        assert!(refused < 1e-9, "{obj:?}: a machine refused cargo");
+        let mut text = sol.explanation.join("\n");
+        text.push_str(&planner::report::json(&d, &sol));
+        for name in hidden_names(&d, &st, true)
+            .into_iter()
+            .chain(hidden_goods(&d, &st))
+        {
+            assert!(!text.contains(&name), "{obj:?} output leaks '{name}'");
+        }
+        if obj == Objective::Finds && sol.plan.extras.finds_per_hour > 0.0 {
+            assert!(sol.plan.extras.vaults > 0, "no vault planned");
+            assert!(sol.eval.finds_sold < 1e-9, "a find reached a seller");
+        }
+        if obj == Objective::Assembly && sol.plan.assembly.is_some() {
+            assert!(sol.eval.assembled > 0.0, "assembly bank never produced");
+        }
+        if obj == Objective::Forge && sol.plan.extras.forge_covered > 0 {
+            let took: f64 = sol.eval.forge_took.iter().sum();
+            assert!(took > 0.0, "forge never accepted a part");
+        }
+    }
+}
