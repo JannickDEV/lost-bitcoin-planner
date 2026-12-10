@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-10
+
+### Added
+- **Combine** objective: several goals in one factory. Give selling, catching finds, filling the
+  tool forge, assembled parts and scrap throughput each a priority (off, low, normal, high,
+  always), or use a preset. The result shows how much of its best value each goal reaches.
+  On the command line: `--mix "finds=always,forge=normal,coins=high"`.
+- The tool forge can be fed from the middle of a line and from lines that supply assembly
+  plants, so one factory can often deliver every part of a stage.
+- Printers can start with the part the forge needs and switch to a better-selling one when the
+  stage is full. The plan says when to switch.
+- Hovering a printer, assembly plant or refinery shows what to set it to.
+
+### Changed
+- Plans that feed the forge are compared by their income after the stage is full. The income
+  while it fills is shown separately.
+- More layout variations are tried, so larger plans find room more often.
+
+### Fixed
+- The time to fill a forge stage was too long when the stage filled during the simulation.
+- Upgrade paybacks compared a measured plan with a calculated one when the best plan did not fit.
+
 ## [0.2.1] - 2026-12-10
 
 ### Changed
@@ -57,6 +79,7 @@ First public release.
 - Desktop GUI with a zoomable blueprint of the deck, animated belts and load colours.
 - Command-line mode with an ASCII map and JSON blueprint export.
 
+[0.3.0]: https://github.com/JannickDEV/lost-bitcoin-planner/releases/tag/v0.3.0
 [0.2.1]: https://github.com/JannickDEV/lost-bitcoin-planner/releases/tag/v0.2.1
 [0.2.0]: https://github.com/JannickDEV/lost-bitcoin-planner/releases/tag/v0.2.0
 [0.1.0]: https://github.com/JannickDEV/lost-bitcoin-planner/releases/tag/v0.1.0

@@ -377,6 +377,10 @@ pub fn build(data: &GameData, st: &PlayerState) -> Vec<Section> {
             }
             None => rows.push(row("Stage", "no stage is waiting for parts.")),
         }
+        rows.push(row(
+            "Alongside selling",
+            "A splitter skips the forge once it needs nothing more, so a line can feed it and still sell everything afterwards. A splitter between two machines works too: it takes half of the parts on their way to the next step. To plan this together with other goals, use the Combine objective.",
+        ));
         out.push(Section {
             title: name("forge"),
             intro: "Only the current stage is shown.".into(),

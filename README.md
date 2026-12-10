@@ -82,7 +82,7 @@ It never shows you anything you haven't reached yet.
   <tr>
     <td valign="top">
       <h3>More than income</h3>
-      Plans 3D printers, assembly plants, vaults that catch finds such as USB sticks, refineries and the tool forge. Pick a goal: catch every find, assemble the most parts, or fill the forge's current stage fastest.
+      Plans 3D printers, assembly plants, vaults that catch finds such as USB sticks, refineries and the tool forge. Pick one goal or combine several: catch every find, fill the forge's current stage and sell the rest, all in one factory.
     </td>
     <td valign="top">
       <h3>Built-in guide</h3>
@@ -109,7 +109,7 @@ Requirements: Windows 10 or 11 (x64) with OpenGL 2+ graphics.
 2. Start `lost_bitcoin_planner.exe` and press **Load save** with the path field left empty.
    The newest save in the game's save folder is picked up:
    `%USERPROFILE%\AppData\LocalLow\DefaultCompany\Scrap Fortune\save.json`
-3. Pick an objective and press **Solve**. After a few seconds the planned layout appears on the
+3. Pick an objective and press **Solve**. After a few seconds (up to about 20 for combined goals) the planned layout appears on the
    deck, with the measured income on the right.
 4. Press **Simulate current** to measure the factory you have built. The plan then shows how
    much it gains over your current factory and how long the rebuild takes to pay for itself.
@@ -128,6 +128,8 @@ loads them as JSON.
 | **Max coins** | the highest simulated income per second |
 | **Max scrap** | the most scrap loads processed per second |
 | **Best ROI** | the fastest payback of its build cost |
+| **Catch finds** / **Assembly** / **Tool forge** | the most finds in vaults / the most assembled parts / the fastest full forge stage (each shown once unlocked) |
+| **Combine** | the best balance of several goals. Each goal gets a priority: *Off*, *Low*, *Normal*, *High* or *Always* (as much as possible before anything else). |
 
 | Constraint | Effect |
 |---|---|
@@ -192,7 +194,8 @@ advance:
 
 ## Command line
 
-Every GUI feature also works in the terminal:
+Every GUI feature also works in the terminal. Without `--cli`, the objective and goal options
+preselect those settings in the window.
 
 ```powershell
 # plan with the newest save, print the ASCII map and the reasoning
@@ -206,6 +209,9 @@ lost_bitcoin_planner.exe --cli --auto-save --objective roi --budget 50000 --mach
 
 # fill the tool forge's current stage, with one refinery helping out
 lost_bitcoin_planner.exe --cli --auto-save --objective forge --refineries 1
+
+# combine goals: always catch finds, fill the forge on the side, sell the rest
+lost_bitcoin_planner.exe --cli --auto-save --mix "finds=always,forge=normal,coins=high"
 
 # catch finds with room for 8 hours, never use assembly plants
 lost_bitcoin_planner.exe --cli --auto-save --objective finds --vault-hours 8 --no-assembly
@@ -226,7 +232,8 @@ lost_bitcoin_planner.exe --auto-save --solve --hide-available
 | `--cli` | run in the terminal instead of opening the window |
 | `--save <file>` / `--auto-save` | import a save file / the newest save |
 | `--state <file>` / `--export-state <file>` | load / write upgrade levels as JSON (for manual editing) |
-| `--objective coins\|scrap\|roi\|finds\|assembly\|forge` | optimisation objective (default `coins`) |
+| `--objective coins\|scrap\|roi\|finds\|assembly\|forge\|mix` | optimisation objective (default `coins`) |
+| `--mix <goal=priority,...>` | combine goals (`coins`, `finds`, `forge`, `assembly`, `scrap`) with priorities (`off`, `low`, `normal`, `high`, `always`) |
 | `--no-vault` / `--vault-hours <h>` | sell finds instead of keeping them / vault room for this many hours of finds (default 4) |
 | `--no-assembly` / `--assembly-job <n>` | never use assembly plants / require this recipe (1-based, as in the guide) |
 | `--forge` | feed the tool forge's current stage (always on with `--objective forge`) |

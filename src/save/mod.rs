@@ -390,6 +390,7 @@ pub fn blueprint(data: &GameData, s: &SaveData) -> crate::solver::layout::Bluepr
                 line: usize::MAX,
                 stage: usize::MAX,
                 fixed: true,
+                first_setting: None,
                 drone_log: (def.kind == crate::data::Kind::Crane).then(|| drone_log(b)),
             });
         }

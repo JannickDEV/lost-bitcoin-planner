@@ -77,6 +77,7 @@ pub fn explain(
     cons: &Constraints,
     cands: &[Candidate],
     ups: &[UpgradeRoi],
+    goals_reached: &[super::GoalResult],
 ) -> Vec<String> {
     let r = &ctx.rates;
     let mut out = Vec::new();
@@ -91,6 +92,20 @@ pub fn explain(
         cost,
         cons.budget.map(|b| format!(" of a {b:.0} budget")).unwrap_or_default()
     ));
+    if let Some(f) = ev.income_filling {
+        out.push(format!(
+            "That is the income once the tool forge stage is full. While it fills, the factory makes about {f:.0} coins/s."
+        ));
+    }
+    for t in goals_reached {
+        out.push(format!(
+            "Goal - {} ({}): {}, {} of the best value any plan here could reach.",
+            t.goal.label(),
+            t.priority.label(),
+            t.value,
+            pct(t.share)
+        ));
+    }
     // cranes, filters, drones
     let nm = plan
         .cranes
@@ -140,16 +155,48 @@ pub fn explain(
     let ending = |lp: &super::plan::LinePlan| -> String {
         let name = pname(lp.product);
         let sold = format!("{} at {:.2} coins each", name, r.sale(lp.value));
-        match (lp.sink, lp.forge_tap) {
-            (Sink::Assembly(_), _) => {
+        let first = pname(lp.first_product());
+        let mut t = match (lp.sink, lp.forge_tap) {
+            (Sink::Assembly(_), true) => format!(
+                "a splitter sends {first} to the tool forge while it needs them, the rest feeds the assembly bank ({name}); what that cannot take is sold"
+            ),
+            (Sink::Assembly(_), false) => {
                 format!("feeds the assembly bank ({name}); what it cannot take is sold")
             }
             (_, true) => format!(
-                "a splitter sends {name} to the tool forge while it needs them, the rest is sold"
+                "a splitter sends {first} to the tool forge while it needs them, the rest is sold"
             ),
             _ => format!("sold as {sold}"),
+        };
+        for &s in &lp.mid_taps {
+            let part = pname(lp.product_after(s));
+            let at = data
+                .building(&lp.stages[s].def)
+                .map(|b| b.name.clone())
+                .unwrap_or_default();
+            t += &format!(
+                "; a splitter behind the {at} stage sends {part} to the tool forge while it needs them"
+            );
         }
+        t
     };
+    // printers that start with another job
+    for l in plan.groups.iter().flat_map(|g| &g.lines) {
+        if let Some(s) = l.stages.last().filter(|s| s.first_setting.is_some()) {
+            let name = data
+                .building(&s.def)
+                .map(|b| b.name.clone())
+                .unwrap_or_default();
+            let line = format!(
+                "Switch once: start the {}x {name} on {} until the forge has enough of them, then set them to {}. The income above is for {}.",
+                s.count,
+                pname(l.first_product()),
+                pname(l.product),
+                pname(l.product)
+            );
+            out.insert(1, line);
+        }
+    }
     for (g, gp) in plan.groups.iter().enumerate() {
         let rate: f64 = gp.lines.iter().map(|l| l.rate).sum();
         match gp.source {
@@ -336,7 +383,10 @@ pub fn explain(
                     ft.name,
                     parts.join("; "),
                     match ex.forge_eta_hours {
-                        Some(h) => format!(" Stage filled in about {}.", fmt_secs(h * 3600.0)),
+                        Some(h) => format!(
+                            " Stage filled in about {}; after that the same lines sell everything.",
+                            fmt_secs(h * 3600.0)
+                        ),
                         None => " Plan again once the supplied goods are done, or add a line (e.g. a refinery) for the rest.".into(),
                     }
                 ));
@@ -370,7 +420,17 @@ pub fn explain(
         .iter()
         .take(6)
         .map(|c| match c.sim_income {
-            Some(si) => format!("{} = {:.2}/s for {:.0}", c.label, si, c.cost),
+            Some(si) => format!(
+                "{} = {:.2}/s for {:.0}{}",
+                c.label,
+                si,
+                c.cost,
+                if c.note.starts_with("a forge") {
+                    format!(" ({})", c.note)
+                } else {
+                    String::new()
+                }
+            ),
             None => format!("{} ({})", c.label, c.note),
         })
         .collect();

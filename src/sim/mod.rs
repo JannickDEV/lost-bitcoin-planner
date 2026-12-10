@@ -247,6 +247,8 @@ pub struct Sim {
     pub forge_line: Option<crate::solver::goals::ForgeLine>,
     /// Items taken by forges per forge good (metrics).
     pub forge_took: [u64; crate::solver::goals::FORGE_GOODS],
+    /// Clock time of the last item taken per forge good (metrics).
+    pub forge_last: [f64; crate::solver::goals::FORGE_GOODS],
     /// Finds kept by vaults and finds burned at sellers (metrics).
     pub finds_kept: u64,
     pub finds_sold: u64,
@@ -321,6 +323,7 @@ impl Sim {
             drone_logs: std::collections::HashMap::new(),
             forge_line: None,
             forge_took: [0; crate::solver::goals::FORGE_GOODS],
+            forge_last: [0.0; crate::solver::goals::FORGE_GOODS],
             finds_kept: 0,
             finds_sold: 0,
         }
@@ -792,6 +795,7 @@ impl Sim {
         self.sold_count = 0;
         self.sold_value = 0.0;
         self.forge_took = [0; crate::solver::goals::FORGE_GOODS];
+        self.forge_last = [0.0; crate::solver::goals::FORGE_GOODS];
         self.finds_kept = 0;
         self.finds_sold = 0;
         self.clock = 0.0;
@@ -1342,6 +1346,7 @@ impl Sim {
                 if let Some(fl) = self.forge_line.as_mut() {
                     if let Some(g) = fl.took(c.stage, c.group, c.variant) {
                         self.forge_took[g] += 1;
+                        self.forge_last[g] = self.clock;
                     }
                 }
             }

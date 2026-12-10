@@ -98,8 +98,11 @@ pub struct Eval {
     /// Finds per second kept by vaults / burned by sellers.
     pub finds_kept: f64,
     pub finds_sold: f64,
-    /// Items per second the tool forge took, per forge good.
+    /// Items per second the tool forge took, per forge good (while it still needed them).
     pub forge_took: Vec<f64>,
+    /// Coins per second while the forge stage fills, when the layout feeds the forge. Every
+    /// other value (except `forge_took`) describes the factory once the stage is full.
+    pub income_filling: Option<f64>,
 }
 
 pub fn evaluate(
@@ -111,12 +114,41 @@ pub fn evaluate(
     p: SimParams,
 ) -> Result<Eval, String> {
     let (mut sim, map) = build_sim(data, deck, settings, rates, bp)?;
+    let feeds_forge = bp.items.iter().any(|i| i.kind == Kind::Forge)
+        && rates.forge_line.as_ref().is_some_and(|l| !l.ready);
+    if !feeds_forge {
+        sim.run(p.warmup, p.fps);
+        sim.reset_metrics();
+        sim.run(p.measure, p.fps);
+        return Ok(eval_of(&sim, &map, rates, p.measure.max(1e-9)));
+    }
+    for (it, &b) in bp.items.iter().zip(&map) {
+        if let Some(s) = it.first_setting {
+            sim.set_setting(b, s);
+        }
+    }
     sim.run(p.warmup, p.fps);
     sim.reset_metrics();
     // measure forge intake from the stage's real starting point
     sim.forge_line = rates.forge_line.clone();
     sim.run(p.measure, p.fps);
-    Ok(eval_of(&sim, &map, rates, p.measure.max(1e-9)))
+    let filling = eval_of(&sim, &map, rates, p.measure.max(1e-9));
+    // the stage fills once; afterwards every tap refuses and the factory sells everything
+    if let Some(l) = sim.forge_line.as_mut() {
+        l.ready = true;
+    }
+    for (it, &b) in bp.items.iter().zip(&map) {
+        if it.first_setting.is_some() {
+            sim.set_setting(b, it.setting);
+        }
+    }
+    sim.run(p.warmup, p.fps);
+    sim.reset_metrics();
+    sim.run(p.measure, p.fps);
+    let mut e = eval_of(&sim, &map, rates, p.measure.max(1e-9));
+    e.forge_took = filling.forge_took;
+    e.income_filling = Some(filling.income);
+    Ok(e)
 }
 
 pub fn eval_of(sim: &Sim, map: &[usize], rates: &Rates, t: f64) -> Eval {
@@ -161,7 +193,18 @@ pub fn eval_of(sim: &Sim, map: &[usize], rates: &Rates, t: f64) -> Eval {
     }
     e.finds_kept = sim.finds_kept as f64 / t;
     e.finds_sold = sim.finds_sold as f64 / t;
-    e.forge_took = sim.forge_took.iter().map(|&n| n as f64 / t).collect();
+    // a good that was complete before the end is averaged over the time it took, not the whole run
+    e.forge_took = (0..sim.forge_took.len())
+        .map(|g| {
+            let full = sim.forge_line.as_ref().is_some_and(|l| l.remaining(g) == 0);
+            let span = if full && sim.forge_last[g] > 1.0 {
+                sim.forge_last[g].min(t)
+            } else {
+                t
+            };
+            sim.forge_took[g] as f64 / span
+        })
+        .collect();
     e.scrap = e.crane_loads + e.drone_loads;
     e
 }

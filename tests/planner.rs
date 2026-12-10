@@ -649,6 +649,74 @@ fn goal_objectives_are_valid_and_spoiler_free() {
     }
 }
 
+fn mix_opts(prio: [planner::solver::plan::Priority; 5]) -> Options {
+    let mut o = quick_opts(Objective::Mix);
+    o.constraints.goals.mix = planner::solver::plan::Mix(prio);
+    o.constraints.goals.follow(Objective::Mix);
+    o
+}
+
+#[test]
+fn combined_goals_are_met_together() {
+    use planner::solver::plan::Priority::{First, High, Normal, Off};
+    let d = data();
+    let st = machines(&d);
+    let mut o = mix_opts([High, First, High, Off, Off]);
+    o.candidates = 6;
+    let sol = solver::solve(&d, &st, &o).unwrap();
+    assert!(sol.violations.is_empty(), "{:?}", sol.violations);
+    assert_eq!(sol.tradeoff.len(), 3);
+    // finds: every crane digs unfiltered into vaults, nothing reaches a seller
+    let ex = &sol.plan.extras;
+    assert!(ex.vaults > 0 && ex.filtered_cranes == 0);
+    assert!(ex.finds_burned_per_hour < 1e-9 && sol.eval.finds_sold < 1e-9);
+    // forge and income at the same time
+    assert!(sol.eval.forge_took.iter().sum::<f64>() > 0.0);
+    assert!(sol.eval.income > 0.0);
+    assert!(sol.eval.income_filling.is_some());
+    // everything on: still valid and spoiler free
+    let sol = solver::solve(&d, &st, &mix_opts([High, First, Normal, Normal, Normal])).unwrap();
+    assert!(sol.violations.is_empty(), "{:?}", sol.violations);
+    let mut text = sol.explanation.join("\n");
+    text.push_str(&planner::report::json(&d, &sol));
+    for name in hidden_names(&d, &st, true)
+        .into_iter()
+        .chain(hidden_goods(&d, &st))
+    {
+        assert!(!text.contains(&name), "combined output leaks '{name}'");
+    }
+}
+
+#[test]
+fn combined_goals_ignore_locked_buildings() {
+    use planner::solver::plan::{MixGoal, Priority::First};
+    let d = data();
+    let st = mid(&d);
+    let sol = solver::solve(&d, &st, &mix_opts([First; 5])).unwrap();
+    assert!(sol.violations.is_empty(), "{:?}", sol.violations);
+    for t in &sol.tradeoff {
+        assert!(matches!(t.goal, MixGoal::Coins | MixGoal::Scrap));
+    }
+    // only locked goals asked for: falls back to income
+    use planner::solver::plan::Priority::Off;
+    let sol = solver::solve(&d, &st, &mix_opts([Off, First, First, First, Off])).unwrap();
+    assert_eq!(sol.tradeoff.len(), 1);
+    assert_eq!(sol.tradeoff[0].goal, MixGoal::Coins);
+}
+
+#[test]
+fn forge_taps_do_not_lower_long_run_income() {
+    let d = data();
+    let st = machines(&d);
+    let base = solver::solve(&d, &st, &quick_opts(Objective::Coins)).unwrap();
+    let mut o = quick_opts(Objective::Coins);
+    o.constraints.goals.forge = true;
+    let sol = solver::solve(&d, &st, &o).unwrap();
+    assert!(sol.violations.is_empty(), "{:?}", sol.violations);
+    assert!(sol.plan.extras.forge_covered > 0);
+    assert!(sol.eval.income > 0.9 * base.eval.income);
+}
+
 #[test]
 fn forge_stage_filled_under_old_needs_is_ready() {
     use planner::progression::ForgeProgress;

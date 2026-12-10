@@ -12,7 +12,9 @@ pub mod theme;
 use crate::data::{GameData, Kind};
 use crate::progression::{PlayerState, Progression, Visibility};
 use crate::solver::layout::Blueprint;
-use crate::solver::plan::{AssemblyGoal, Ctx, Goals, Objective, RefineryMode};
+use crate::solver::plan::{
+    AssemblyGoal, Ctx, Goals, Mix, MixGoal, Objective, Priority, RefineryMode,
+};
 use crate::solver::validate::Eval;
 use crate::solver::{self, Options, Solution};
 use eframe::egui::{
@@ -30,6 +32,7 @@ pub fn run(
     solve_now: bool,
     open_current: bool,
     show_available: bool,
+    start: (Objective, Goals),
 ) -> anyhow::Result<()> {
     let opts = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -55,6 +58,7 @@ pub fn run(
                 app.save_info = "Progress loaded from file.".into();
             }
             app.show_available = show_available;
+            (app.objective, app.goals) = start;
             app.open_current = open_current;
             if solve_now {
                 app.start_solve();
@@ -202,9 +206,7 @@ impl App {
         let mut o = Options::default();
         o.constraints.objective = self.objective;
         o.constraints.goals = self.goals.clone();
-        if self.objective == Objective::Forge {
-            o.constraints.goals.forge = true;
-        }
+        o.constraints.goals.follow(self.objective);
         o.constraints.budget = match self.budget_mode {
             BudgetMode::Auto => Some(
                 self.st.coins + self.refund
@@ -428,7 +430,7 @@ impl App {
                         }
                     }
                 }
-                if has_forge {
+                if has_forge && self.objective != Objective::Mix {
                     let forced = self.objective == Objective::Forge;
                     let mut on = self.goals.forge || forced;
                     if ui
@@ -476,6 +478,77 @@ impl App {
                     ui.end_row();
                 }
             });
+    }
+
+    /// Presets and one priority row per goal for combined plans.
+    fn mix_ui(&mut self, ui: &mut egui::Ui, ctx: &Ctx) {
+        use Priority::{First, High, Low, Normal, Off};
+        ui.add_space(6.0);
+        theme::section(ui, "Combine");
+        // coins, finds, forge, assembly, scrap
+        let presets = [
+            (
+                "Finds + forge + coins",
+                Mix([High, First, Normal, Off, Off]),
+                "Catch every find, fill the forge stage on the side, sell the rest.",
+            ),
+            (
+                "Forge + coins",
+                Mix([High, Off, High, Off, Off]),
+                "Fill the forge stage without giving up much income.",
+            ),
+            (
+                "Everything",
+                Mix([High, First, Normal, Normal, Low]),
+                "All goals at once: finds always, then income, forge, assembled parts and scrap.",
+            ),
+        ];
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 6.0;
+            for (name, mix, tip) in presets {
+                // leave out presets whose name mentions something that is not unlocked yet
+                let shown = MixGoal::ALL
+                    .iter()
+                    .all(|&g| mix.get(g) == Off || g.unlocked(ctx) || name == "Everything");
+                if shown
+                    && theme::secondary(ui, name, true)
+                        .on_hover_text(tip)
+                        .clicked()
+                {
+                    self.goals.mix = mix;
+                }
+            }
+        });
+        ui.add_space(4.0);
+        egui::Grid::new("mix")
+            .num_columns(2)
+            .spacing([10.0, 6.0])
+            .show(ui, |ui| {
+                for g in MixGoal::ALL {
+                    if !g.unlocked(ctx) {
+                        continue;
+                    }
+                    ui.label(g.label());
+                    let mut p = self.goals.mix.get(g);
+                    egui::ComboBox::from_id_salt(("mix", g as usize))
+                        .selected_text(p.label())
+                        .width(96.0)
+                        .show_ui(ui, |ui| {
+                            for o in Priority::ALL {
+                                ui.selectable_value(&mut p, o, o.label());
+                            }
+                        });
+                    self.goals.mix.set(g, p);
+                    ui.end_row();
+                }
+            });
+        ui.label(
+            RichText::new(
+                "Always = as much as possible before anything else. The rest is balanced by priority.",
+            )
+            .size(11.5)
+            .color(theme::FAINT),
+        );
     }
 
     // ------------------------------------------------------------------ guide
@@ -625,6 +698,7 @@ impl App {
                         (Objective::Finds, "Catch finds", has_vault),
                         (Objective::Assembly, "Assembly", has_asm),
                         (Objective::Forge, "Tool forge", has_forge),
+                        (Objective::Mix, "Combine", true),
                     ],
                 );
             }
@@ -636,10 +710,14 @@ impl App {
                     Objective::Finds => "Catch every find in a vault, then the most coins.",
                     Objective::Assembly => "Most assembled parts per hour, then the most coins.",
                     Objective::Forge => "Fill the tool forge's current stage fastest.",
+                    Objective::Mix => "Several goals in one factory, each with its own priority.",
                 })
                 .size(11.5)
                 .color(theme::FAINT),
             );
+            if self.objective == Objective::Mix {
+                self.mix_ui(ui, &ctx);
+            }
             self.goals_ui(ui, &ctx);
             ui.add_space(6.0);
             theme::section(ui, "Budget");
@@ -942,6 +1020,10 @@ impl App {
                 };
                 kpis(ui, &sol.eval, tw, Some(sol.cost), sol.budget);
                 goal_kpis(ui, &self.data, sol, tw);
+                if !sol.tradeoff.is_empty() {
+                    ui.add_space(8.0);
+                    theme::card(ui, |ui| tradeoff_ui(ui, sol));
+                }
                 ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
                     if sol.violations.is_empty() {
@@ -982,12 +1064,10 @@ impl App {
                 ui.add_space(8.0);
                 theme::card(ui, |ui| {
                     theme::section(ui, "Why this layout");
-                    for l in sol
-                        .explanation
-                        .iter()
-                        .skip(1)
-                        .filter(|l| !l.starts_with("Simulated alternatives"))
-                    {
+                    for l in sol.explanation.iter().skip(1).filter(|l| {
+                        // shown in their own cards
+                        !l.starts_with("Simulated alternatives") && !l.starts_with("Goal - ")
+                    }) {
                         explain_line(ui, l);
                     }
                 });
@@ -1488,6 +1568,24 @@ impl App {
                             way(2)
                         ));
                     }
+                    let makes = |s: i32| {
+                        let key = match it.def.as_str() {
+                            "printer" => (4, 2, s),
+                            "assembly" => (4, 5, s),
+                            "refinery" if s == 1 => (3, 3, 0),
+                            "refinery" => (1, 2, 0),
+                            _ => return None,
+                        };
+                        solver::goals::product_name(&self.data, key)
+                    };
+                    if let Some(p) = makes(it.setting) {
+                        ui.label(match it.first_setting.and_then(makes) {
+                            Some(f) => {
+                                format!("set to {f} until the forge stage is full, then {p}")
+                            }
+                            None => format!("set to {p}"),
+                        });
+                    }
                     if it.role != "existing" {
                         ui.label(RichText::new(&it.role).color(theme::FAINT));
                     }
@@ -1915,6 +2013,44 @@ fn kpis(ui: &mut egui::Ui, ev: &Eval, tw: f32, cost: Option<f64>, budget: Option
         });
 }
 
+/// What a combined plan reaches for each goal, next to the best any plan could.
+fn tradeoff_ui(ui: &mut egui::Ui, sol: &Solution) {
+    theme::section(ui, "Goals reached");
+    let w = ui.available_width();
+    for t in &sol.tradeoff {
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(t.goal.label()).size(12.5).strong());
+            ui.label(
+                RichText::new(t.priority.label())
+                    .size(11.0)
+                    .color(theme::FAINT),
+            );
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.label(RichText::new(&t.value).size(12.5).color(theme::BTC));
+            });
+        });
+        ui.horizontal(|ui| {
+            let (r, _) = ui.allocate_exact_size(Vec2::new(w - 48.0, 6.0), egui::Sense::hover());
+            let p = ui.painter();
+            p.rect_filled(r, 3.0, theme::INPUT);
+            let mut f = r;
+            f.set_width(r.width() * t.share.clamp(0.0, 1.0) as f32);
+            p.rect_filled(f, 3.0, theme::BTC);
+            ui.label(
+                RichText::new(format!("{:.0} %", t.share * 100.0))
+                    .size(11.0)
+                    .color(theme::MUTED),
+            );
+        });
+        ui.add_space(3.0);
+    }
+    ui.label(
+        RichText::new("100 % = the best calculated value if only this goal counted.")
+            .size(11.0)
+            .color(theme::FAINT),
+    );
+}
+
 /// Tiles for the goals beyond income (only those the plan uses).
 fn goal_kpis(ui: &mut egui::Ui, data: &GameData, sol: &Solution, tw: f32) {
     let ex = &sol.plan.extras;
@@ -1969,7 +2105,15 @@ fn goal_kpis(ui: &mut egui::Ui, data: &GameData, sol: &Solution, tw: f32) {
             ex.forge_eta_hours
                 .map(|h| crate::solver::explain::fmt_secs(h * 3600.0))
                 .unwrap_or_else(|| "partial".into()),
-            format!("{}/{} goods supplied", ex.forge_covered, ex.forge_goods),
+            match ev.income_filling {
+                Some(f) => format!(
+                    "{}/{} parts · {} /min meanwhile",
+                    ex.forge_covered,
+                    ex.forge_goods,
+                    thousands(f * 60.0)
+                ),
+                None => format!("{}/{} parts supplied", ex.forge_covered, ex.forge_goods),
+            },
             theme::RUST,
         ));
     }

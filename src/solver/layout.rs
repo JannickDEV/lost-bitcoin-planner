@@ -32,6 +32,9 @@ pub struct BpItem {
     pub z: i32,
     pub rot: i32,
     pub setting: i32,
+    /// Printers: setting to start with until the tool forge stage is full, then `setting`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub first_setting: Option<i32>,
     /// Human-readable role (e.g. "line 1 stage 2 bank").
     pub role: String,
     /// Group / line / stage indices for highlighting (`usize::MAX` when not applicable).
@@ -569,10 +572,17 @@ pub struct Builder<'a> {
     grid: Grid,
     pub bp: Blueprint,
     next_port: u32,
-    pub notes: Vec<String>,
+    /// Planned forge taps that found no room or no free forge port.
+    missed_taps: usize,
+    /// Where along the deck's width the cranes gather (0.5 = centre; layout variation).
+    crane_side: f64,
+    /// Build the lines behind a sorter in reverse order (layout variation).
+    flip_lines: bool,
     sellers: Vec<InPort>,
     /// Sink and forge tap per (group, line) of the plan being laid out.
     sinks: HashMap<(usize, usize), (Sink, bool)>,
+    /// Stages with a forge tap behind them, per (group, line).
+    mids: HashMap<(usize, usize), Vec<usize>>,
     asm: Option<AsmState>,
     /// The placed tool forge.
     forge: Option<ForgeState>,
@@ -629,9 +639,12 @@ impl<'a> Builder<'a> {
                 keepouts: vec![],
             },
             next_port: 1,
-            notes: vec![],
+            missed_taps: 0,
+            crane_side: 0.5,
+            flip_lines: false,
             sellers: vec![],
             sinks: HashMap::new(),
+            mids: HashMap::new(),
             asm: None,
             forge: None,
         }
@@ -640,9 +653,11 @@ impl<'a> Builder<'a> {
     /// Remember where each line of `plan` ends (seller, assembly bank, forge tap).
     pub fn set_plan(&mut self, plan: &Plan) {
         self.sinks.clear();
+        self.mids.clear();
         for (g, gp) in plan.groups.iter().enumerate() {
             for (l, lp) in gp.lines.iter().enumerate() {
                 self.sinks.insert((g, l), (lp.sink, lp.forge_tap));
+                self.mids.insert((g, l), lp.mid_taps.clone());
             }
         }
         self.asm = plan.assembly.as_ref().map(|a| AsmState {
@@ -699,6 +714,7 @@ impl<'a> Builder<'a> {
             line: tag.line,
             stage: tag.stage,
             fixed,
+            first_setting: None,
             drone_log: None,
         });
         n
@@ -839,9 +855,9 @@ impl<'a> Builder<'a> {
                 .iter()
                 .map(|s| ((s.0 as f64 - mx).powi(2) + (s.1 as f64 - mz).powi(2)).sqrt())
                 .sum();
-            let centre_pull = ((mx - self.deck.w as f64 / 2.0).abs()
+            let centre_pull = ((mx - self.deck.w as f64 * self.crane_side).abs()
                 + (mz - self.deck.h as f64 / 2.0).abs())
-                * 0.1;
+                * if self.crane_side == 0.5 { 0.1 } else { 1.0 };
             let score = spread + centre_pull;
             if best.as_ref().map(|b| score < b.0).unwrap_or(true) {
                 best = Some((score, c));
@@ -1273,6 +1289,11 @@ impl<'a> Builder<'a> {
 
     fn line_area(&self, l: &LinePlan) -> usize {
         let mut a = 8;
+        if let (Sink::Assembly(_), Some(s)) = (l.sink, &self.asm) {
+            if !s.placed {
+                a += 20 * s.plan.count;
+            }
+        }
         for s in &l.stages {
             a += if s.count <= 1 {
                 4
@@ -1309,9 +1330,38 @@ impl<'a> Builder<'a> {
                 },
                 need,
             )?;
-            cur = outs;
+            cur = vec![self.mid_tap(outs[0], g, li, si)?];
         }
         self.finish_line(cur[0], g, li)
+    }
+
+    /// Splitter behind stage `stage` whose side output feeds the tool forge, if planned there.
+    /// Without room for it the line simply goes on without the tap.
+    fn mid_tap(
+        &mut self,
+        src: OutPort,
+        g: usize,
+        li: usize,
+        stage: usize,
+    ) -> Result<OutPort, String> {
+        if !self.mids.get(&(g, li)).is_some_and(|m| m.contains(&stage)) {
+            return Ok(src);
+        }
+        let tag = Tag {
+            group: g,
+            line: li,
+            stage: NONE,
+        };
+        match self.place_after(&tap_module(), &[src], tag, 60) {
+            Ok(outs) => {
+                self.feed_forge(outs[1], tag)?;
+                Ok(outs[0])
+            }
+            Err(_) => {
+                self.missed_taps += 1;
+                Ok(src)
+            }
+        }
     }
 
     /// End of a line: seller, assembly bank input, or a forge tap in front of the seller.
@@ -1327,6 +1377,11 @@ impl<'a> Builder<'a> {
             .copied()
             .unwrap_or((Sink::Seller, false));
         match sink {
+            Sink::Assembly(slot) if tap => {
+                let outs = self.place_after(&tap_module(), &[src], tag, 60)?;
+                self.feed_forge(outs[1], tag)?;
+                self.feed_assembly(outs[0], slot)
+            }
             Sink::Assembly(slot) => self.feed_assembly(src, slot),
             Sink::Seller if tap => self.tap_then_sell(src, tag),
             Sink::Seller => self.finish_to_seller(src, tag),
@@ -1343,6 +1398,7 @@ impl<'a> Builder<'a> {
 
     fn forge_taps(&self) -> usize {
         self.sinks.values().filter(|s| s.1).count()
+            + self.mids.values().map(|m| m.len()).sum::<usize>()
             + self
                 .asm
                 .as_ref()
@@ -1363,10 +1419,7 @@ impl<'a> Builder<'a> {
                 None => {
                     // the forge's free ports are walled in: this tap keeps selling everything
                     self.bp.keepouts.push(src.cell);
-                    self.notes.push(
-                        "a forge tap could not reach the tool forge; that line sells everything"
-                            .into(),
-                    );
+                    self.missed_taps += 1;
                     Ok(())
                 }
             };
@@ -1386,8 +1439,7 @@ impl<'a> Builder<'a> {
             Ok((_, p)) => p,
             Err(_) => {
                 self.bp.keepouts.push(src.cell);
-                self.notes
-                    .push("no room for the tool forge next to its first tap".into());
+                self.missed_taps += 1;
                 return Ok(());
             }
         };
@@ -1608,7 +1660,7 @@ impl<'a> Builder<'a> {
                         ..l.clone()
                     };
                     // continue the line from the first stage's output
-                    let src = o[0];
+                    let src = self.mid_tap(o[0], gi, 0, 0)?;
                     if tail.stages.is_empty() {
                         return self.finish_line(src, gi, 0);
                     }
@@ -1659,6 +1711,7 @@ impl<'a> Builder<'a> {
                 self.sellers.clone(),
                 self.asm.clone(),
                 self.forge.clone(),
+                self.missed_taps,
             );
             match self.try_sorted_group(gp, gi, &outs, &cats_per_line, perm, tag) {
                 Ok(()) => return Ok(()),
@@ -1670,6 +1723,7 @@ impl<'a> Builder<'a> {
                     self.sellers = snapshot.3;
                     self.asm = snapshot.4;
                     self.forge = snapshot.5;
+                    self.missed_taps = snapshot.6;
                 }
             }
         }
@@ -1733,6 +1787,7 @@ impl<'a> Builder<'a> {
                 },
                 need,
             )?;
+            cur = vec![self.mid_tap(cur[0], g, li, si + stage_offset)?];
         }
         self.finish_line(cur[0], g, li)
     }
@@ -1770,7 +1825,12 @@ impl<'a> Builder<'a> {
         }
         // sorter outputs: [ahead, right, left] -> ways 0, 1, 2
         let mut used = [false; 3];
-        for (li, cats) in cats_per_line.iter().enumerate() {
+        let mut order: Vec<usize> = (0..cats_per_line.len()).collect();
+        if self.flip_lines {
+            order.reverse();
+        }
+        for li in order {
+            let cats = &cats_per_line[li];
             let way = perm[li];
             used[way] = true;
             let src = sorter_outs[way];
@@ -1828,9 +1888,13 @@ pub fn layout(
 ) -> Result<Blueprint, String> {
     let fixed: Vec<(i32, i32, i32)> = plan.cranes.iter().filter_map(|c| c.fixed).collect();
     let mut last = String::from("no attempt");
+    // the first layout that connects every forge tap wins, else the one that connects the most
+    let mut partial: Option<(usize, Blueprint)> = None;
     for a in 0..attempts.max(1) {
         let mut b = Builder::new(data, deck);
         b.set_plan(plan);
+        b.flip_lines = (a / 2) % 2 == 1;
+        b.crane_side = [0.5, 0.2, 0.8][(a / 4) % 3];
         let pos = match b.choose_cranes(&fixed, plan.cranes.len(), a as u64 * 7) {
             Some(p) => p,
             None => return Err("not enough legal crane positions in the open deck zones".into()),
@@ -1859,7 +1923,10 @@ pub fn layout(
         }
         // then the groups that feed the tool forge, so its free ports stay reachable
         let taps = |g: usize| {
-            plan.groups[g].lines.iter().any(|l| l.forge_tap)
+            plan.groups[g]
+                .lines
+                .iter()
+                .any(|l| l.forge_tap || !l.mid_taps.is_empty())
                 || plan
                     .assembly
                     .as_ref()
@@ -1885,10 +1952,25 @@ pub fn layout(
                 last = e;
                 continue;
             }
-            return Ok(b.bp);
+            let mut bp = b.bp;
+            for it in bp.items.iter_mut().filter(|i| i.kind == Kind::Machine) {
+                it.first_setting = plan
+                    .groups
+                    .get(it.group)
+                    .and_then(|g| g.lines.get(it.line))
+                    .and_then(|l| l.stages.get(it.stage))
+                    .filter(|s| s.def == it.def)
+                    .and_then(|s| s.first_setting);
+            }
+            if b.missed_taps == 0 {
+                return Ok(bp);
+            }
+            if partial.as_ref().is_none_or(|p| b.missed_taps < p.0) {
+                partial = Some((b.missed_taps, bp));
+            }
         }
     }
-    Err(last)
+    partial.map(|p| p.1).ok_or(last)
 }
 
 /// Category display name (spoiler-free: these three are always visible once the factory is).

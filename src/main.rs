@@ -22,6 +22,8 @@ enum Obj {
     Assembly,
     /// Fill the tool forge's current stage.
     Forge,
+    /// Combine goals; set their priorities with --mix.
+    Mix,
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -118,6 +120,11 @@ struct Args {
     /// What the refineries make.
     #[arg(long, value_enum, default_value = "auto")]
     refinery_mode: RefMode,
+    /// Priorities for --objective mix, e.g. "finds=always,forge=normal,coins=high". Goals: coins,
+    /// finds, forge, assembly, scrap. Priorities: off, low, normal, high, always. Goals that are
+    /// not named are off. Implies --objective mix.
+    #[arg(long)]
+    mix: Option<String>,
     /// Print the spoiler-safe machine guide for the current progress and exit.
     #[arg(long)]
     guide: bool,
@@ -150,6 +157,73 @@ fn load_state(
         st = read_state(p)?;
     }
     Ok((st, save))
+}
+
+fn parse_mix(txt: &str) -> Result<planner::solver::plan::Mix> {
+    use planner::solver::plan::{Mix, MixGoal, Priority};
+    let mut m = Mix([Priority::Off; 5]);
+    for part in txt.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+        let (g, p) = part.split_once('=').unwrap_or((part, "normal"));
+        let goal = match g.trim().to_lowercase().as_str() {
+            "coins" => MixGoal::Coins,
+            "finds" => MixGoal::Finds,
+            "forge" => MixGoal::Forge,
+            "assembly" => MixGoal::Assembly,
+            "scrap" => MixGoal::Scrap,
+            o => bail!("unknown goal '{o}' in --mix (coins, finds, forge, assembly, scrap)"),
+        };
+        let prio = match p.trim().to_lowercase().as_str() {
+            "off" => Priority::Off,
+            "low" => Priority::Low,
+            "normal" => Priority::Normal,
+            "high" => Priority::High,
+            "always" => Priority::First,
+            o => bail!("unknown priority '{o}' in --mix (off, low, normal, high, always)"),
+        };
+        m.set(goal, prio);
+    }
+    if m.0.iter().all(|&p| p == Priority::Off) {
+        bail!("--mix needs at least one goal that is not off");
+    }
+    Ok(m)
+}
+
+/// Objective and goals from the command line (also preselected when the window opens).
+fn objective_and_goals(args: &Args) -> Result<(Objective, planner::solver::plan::Goals)> {
+    use planner::solver::plan::{AssemblyGoal, Goals, RefineryMode};
+    let mut objective = match args.objective {
+        Obj::Coins => Objective::Coins,
+        Obj::Scrap => Objective::Scrap,
+        Obj::Roi => Objective::Roi,
+        Obj::Finds => Objective::Finds,
+        Obj::Assembly => Objective::Assembly,
+        Obj::Forge => Objective::Forge,
+        Obj::Mix => Objective::Mix,
+    };
+    let mut goals = Goals::default();
+    if let Some(m) = &args.mix {
+        objective = Objective::Mix;
+        goals.mix = parse_mix(m)?;
+    }
+    let g = &mut goals;
+    g.catch_finds = !args.no_vault;
+    g.vault_hours = args.vault_hours.max(0.0);
+    g.assembly = if args.no_assembly {
+        AssemblyGoal::Off
+    } else if let Some(j) = args.assembly_job {
+        AssemblyGoal::Job(j.saturating_sub(1))
+    } else {
+        AssemblyGoal::Auto
+    };
+    g.forge = args.forge;
+    g.refineries = args.refineries;
+    g.refinery_mode = match args.refinery_mode {
+        RefMode::Auto => RefineryMode::Auto,
+        RefMode::Granulate => RefineryMode::Granulate,
+        RefMode::Fuel => RefineryMode::Fuel,
+    };
+    g.follow(objective);
+    Ok((objective, goals))
 }
 
 fn read_state(p: &std::path::Path) -> Result<PlayerState> {
@@ -196,6 +270,7 @@ fn main() -> Result<()> {
             args.solve,
             args.current,
             !args.hide_available,
+            objective_and_goals(&args)?,
         );
     }
     let (st, save) = load_state(&data, &args)?;
@@ -230,34 +305,7 @@ fn main() -> Result<()> {
     opt.filter_hit = args.filter_hit.clamp(0.05, 1.0);
     opt.candidates = args.candidates.max(1);
     opt.show_available = !args.hide_available;
-    opt.constraints.objective = match args.objective {
-        Obj::Coins => Objective::Coins,
-        Obj::Scrap => Objective::Scrap,
-        Obj::Roi => Objective::Roi,
-        Obj::Finds => Objective::Finds,
-        Obj::Assembly => Objective::Assembly,
-        Obj::Forge => Objective::Forge,
-    };
-    {
-        use planner::solver::plan::{AssemblyGoal, RefineryMode};
-        let g = &mut opt.constraints.goals;
-        g.catch_finds = !args.no_vault;
-        g.vault_hours = args.vault_hours.max(0.0);
-        g.assembly = if args.no_assembly {
-            AssemblyGoal::Off
-        } else if let Some(j) = args.assembly_job {
-            AssemblyGoal::Job(j.saturating_sub(1))
-        } else {
-            AssemblyGoal::Auto
-        };
-        g.forge = args.forge || matches!(args.objective, Obj::Forge);
-        g.refineries = args.refineries;
-        g.refinery_mode = match args.refinery_mode {
-            RefMode::Auto => RefineryMode::Auto,
-            RefMode::Granulate => RefineryMode::Granulate,
-            RefMode::Fuel => RefineryMode::Fuel,
-        };
-    }
+    (opt.constraints.objective, opt.constraints.goals) = objective_and_goals(&args)?;
     opt.constraints.max_machines = args.machines;
     opt.constraints.crane_count = args.cranes;
     let existing = save.as_ref().map(|s| planner::save::blueprint(&data, s));

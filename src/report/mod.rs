@@ -141,6 +141,9 @@ struct JsonItem<'a> {
     z: i32,
     rot: i32,
     setting: i32,
+    /// Setting to start with until the tool forge stage is full.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    first_setting: Option<i32>,
     role: &'a str,
     fixed: bool,
 }
@@ -149,7 +152,13 @@ struct JsonItem<'a> {
 struct JsonOut<'a> {
     game: &'a str,
     objective: &'static str,
+    /// Results of combined goals.
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    goals: &'a [crate::solver::GoalResult],
     coins_per_second: f64,
+    /// Income while the tool forge stage fills, if the layout feeds it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    coins_per_second_filling: Option<f64>,
     scrap_per_second: f64,
     crane_loads_per_second: f64,
     drone_loads_per_second: f64,
@@ -170,7 +179,9 @@ pub fn json(data: &GameData, sol: &Solution) -> String {
     let out = JsonOut {
         game: &data.game.name,
         objective: sol.objective.label(),
+        goals: &sol.tradeoff,
         coins_per_second: sol.eval.income,
+        coins_per_second_filling: sol.eval.income_filling,
         scrap_per_second: sol.eval.scrap,
         crane_loads_per_second: sol.eval.crane_loads,
         drone_loads_per_second: sol.eval.drone_loads,
@@ -190,6 +201,7 @@ pub fn json(data: &GameData, sol: &Solution) -> String {
                 z: i.z,
                 rot: i.rot,
                 setting: i.setting,
+                first_setting: i.first_setting,
                 role: &i.role,
                 fixed: i.fixed,
             })

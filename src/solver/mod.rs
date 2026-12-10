@@ -16,7 +16,7 @@ use crate::progression::{PlayerState, Progression, Visibility};
 use crate::sim::RawMix;
 use deck::Deck;
 use layout::Blueprint;
-use plan::{Constraints, Ctx, Objective, Plan};
+use plan::{Constraints, Ctx, Metrics, MixGoal, Objective, Plan, Priority, Score};
 use serde::Serialize;
 use validate::{Eval, SimParams};
 
@@ -45,7 +45,7 @@ impl Default for Options {
             filter_hit: 1.0,
             upgrade_roi: true,
             show_available: true,
-            layout_attempts: 6,
+            layout_attempts: 12,
         }
     }
 }
@@ -69,9 +69,22 @@ pub struct Candidate {
     pub note: String,
 }
 
+/// Result for one goal of a combined plan.
+#[derive(Debug, Clone, Serialize)]
+pub struct GoalResult {
+    pub goal: MixGoal,
+    pub priority: Priority,
+    /// What the simulation reached (finds: the plan's expected rate).
+    pub value: String,
+    /// Share of the best calculated value any plan within the constraints reaches for this goal.
+    pub share: f64,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Solution {
     pub objective: Objective,
+    /// What the plan reaches for each combined goal (empty for a single objective).
+    pub tradeoff: Vec<GoalResult>,
     pub plan: Plan,
     pub blueprint: Blueprint,
     pub eval: Eval,
@@ -89,8 +102,9 @@ pub struct Solution {
 /// Score of a measured candidate (higher is better). Goals whose events are too rare to measure
 /// in a short run (finds, forge deliveries) rank by the plan's expected rates; the simulation
 /// still proves that the layout routes them.
-fn measured_key(obj: Objective, p: &Plan, e: &Eval, cost: f64) -> (f64, f64) {
-    match obj {
+fn measured_key(score: &Score, p: &Plan, e: &Eval, cost: f64) -> (f64, f64) {
+    match score.objective {
+        Objective::Mix => score.mix_key(&measured_metrics(p, e)),
         Objective::Coins => (round4(e.income), -cost),
         Objective::Scrap => (round4(e.scrap), round4(e.income)),
         Objective::Roi => (round4(e.income / cost.max(1.0) * 3600.0), round4(e.income)),
@@ -101,6 +115,46 @@ fn measured_key(obj: Objective, p: &Plan, e: &Eval, cost: f64) -> (f64, f64) {
             round4(e.income),
         ),
     }
+}
+
+/// Simulated counterpart of `plan::plan_metrics`.
+fn measured_metrics(p: &Plan, e: &Eval) -> Metrics {
+    [
+        e.income,
+        p.extras.finds_caught_per_hour,
+        plan::forge_fill(&measured_forge(&p.extras, e)),
+        e.assembled * 3600.0,
+        e.scrap,
+    ]
+}
+
+/// Per-goal result of a combined plan.
+fn tradeoff(score: &Score, p: &Plan, e: &Eval) -> Vec<GoalResult> {
+    if score.objective != Objective::Mix {
+        return vec![];
+    }
+    let m = measured_metrics(p, e);
+    let ex = measured_forge(&p.extras, e);
+    score
+        .goals
+        .iter()
+        .map(|&(goal, priority)| GoalResult {
+            goal,
+            priority,
+            value: match goal {
+                MixGoal::Coins => format!("{:.0} coins/s", m[0]),
+                MixGoal::Finds => format!("{:.1} finds/h", m[1]),
+                MixGoal::Forge if ex.forge_goods == 0 => "nothing needed".into(),
+                MixGoal::Forge => match ex.forge_eta_hours {
+                    Some(h) => format!("stage full in {}", explain::fmt_secs(h * 3600.0)),
+                    None => format!("{} of {} parts supplied", ex.forge_covered, ex.forge_goods),
+                },
+                MixGoal::Assembly => format!("{:.0} parts/h", m[3]),
+                MixGoal::Scrap => format!("{:.2} loads/s", m[4]),
+            },
+            share: score.ratio(goal, &m).min(1.0),
+        })
+        .collect()
 }
 
 /// Forge supply as the simulation measured it (taps that could not be laid out deliver nothing).
@@ -150,18 +204,18 @@ pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solutio
     if plans.is_empty() {
         return Err("no plan satisfies the constraints (budget / machine count)".into());
     }
+    let score = Score::new(&ctx, cons, &plans);
     let mut best: Option<(Plan, Blueprint, Eval, f64)> = None;
     let mut cands = Vec::new();
-    let mut tried = 0;
+    let (mut tried, mut failed) = (0, 0);
     let mut seen = std::collections::HashSet::new();
     for p in plans.iter() {
-        if tried >= opt.candidates.max(1) {
+        if tried >= opt.candidates.max(1) || failed >= opt.candidates.max(1) * 3 {
             break;
         }
         if !seen.insert(p.label.clone()) {
             continue;
         }
-        tried += 1;
         let mut p = p.clone();
         let mut note = String::new();
         let mut result = None;
@@ -205,6 +259,14 @@ pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solutio
         }
         match result {
             Some((bp, ev, cost)) => {
+                // a layout that lost a forge connection does not use up a try: keep looking for one
+                // that has them all
+                if measured_forge(&p.extras, &ev).forge_covered < p.extras.forge_covered {
+                    failed += 1;
+                    note = "a forge connection did not fit".into();
+                } else {
+                    tried += 1;
+                }
                 cands.push(Candidate {
                     label: p.label.clone(),
                     analytic_income: p.income,
@@ -216,22 +278,24 @@ pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solutio
                 let better = match &best {
                     None => true,
                     Some((bp_, _, be, bc)) => {
-                        measured_key(cons.objective, &p, &ev, cost)
-                            > measured_key(cons.objective, bp_, be, *bc)
+                        measured_key(&score, &p, &ev, cost) > measured_key(&score, bp_, be, *bc)
                     }
                 };
                 if better {
                     best = Some((p, bp, ev, cost));
                 }
             }
-            None => cands.push(Candidate {
-                label: p.label.clone(),
-                analytic_income: p.income,
-                sim_income: None,
-                sim_scrap: None,
-                cost: p.cost,
-                note,
-            }),
+            None => {
+                failed += 1;
+                cands.push(Candidate {
+                    label: p.label.clone(),
+                    analytic_income: p.income,
+                    sim_income: None,
+                    sim_scrap: None,
+                    cost: p.cost,
+                    note,
+                })
+            }
         }
     }
     let (mut plan, bp, eval, cost) = best.ok_or_else(|| {
@@ -256,14 +320,18 @@ pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solutio
         ctx.rates.max_cranes.max(cons.fixed_cranes.len()),
     );
     let upgrades = if opt.upgrade_roi {
-        upgrade_roi(data, st, opt, plan.income)
+        // compare calculated with calculated: the best plan now against the best one after buying
+        upgrade_roi(data, st, opt, plan::long_run_income(&plans[0]))
     } else {
         vec![]
     };
-    let explanation =
-        explain::explain(data, &ctx, &plan, &bp, &eval, cost, cons, &cands, &upgrades);
+    let tradeoff = tradeoff(&score, &plan, &eval);
+    let explanation = explain::explain(
+        data, &ctx, &plan, &bp, &eval, cost, cons, &cands, &upgrades, &tradeoff,
+    );
     Ok(Solution {
         objective: cons.objective,
+        tradeoff,
         plan,
         blueprint: bp,
         eval,
@@ -317,7 +385,7 @@ pub fn upgrade_roi(
         ctx.rates.mix = opt.mix;
         ctx.rates.filter_hit = opt.filter_hit;
         let plans = plan::enumerate(&ctx, &cons);
-        let inc = plans.first().map(|p| p.income).unwrap_or(0.0);
+        let inc = plans.first().map(plan::long_run_income).unwrap_or(0.0);
         let gain = inc - base_income;
         if gain > 1e-6 {
             out.push(UpgradeRoi {
