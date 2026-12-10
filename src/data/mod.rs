@@ -454,7 +454,7 @@ mod tests {
     #[test]
     fn loads_embedded_data() {
         let d = GameData::load_embedded().unwrap();
-        assert_eq!(d.upgrades.len(), 136);
+        assert_eq!(d.upgrades.len(), 137);
         assert_eq!(d.buildings.len(), 19);
         assert_eq!(d.products.len(), 17);
         assert_eq!(d.factory.sim.size_x, 76);

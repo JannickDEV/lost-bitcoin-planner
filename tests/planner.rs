@@ -648,3 +648,30 @@ fn goal_objectives_are_valid_and_spoiler_free() {
         }
     }
 }
+
+#[test]
+fn forge_stage_filled_under_old_needs_is_ready() {
+    use planner::progression::ForgeProgress;
+    use planner::solver::plan::Ctx;
+    let d = data();
+    let mut st = machines(&d);
+    // an update lowered the needs: this save delivered more than the stage asks for now
+    let mut delivered = vec![0; 11];
+    for n in &d.factory.forge.stages[0].needs {
+        delivered[n.good as usize] = n.count + 10;
+    }
+    st.forge = Some(ForgeProgress {
+        stage: 0,
+        delivered,
+        ready: false,
+    });
+    let p = Progression::new(&d);
+    let target = Ctx::new(&d, &p, &st).forge.unwrap();
+    assert!(target.line.ready);
+    assert_eq!(target.total_remaining(), 0);
+    assert!(target.needs.iter().all(|n| n.delivered == n.needed));
+    // the forge objective still gives a valid plan, without feeding the finished stage
+    let sol = solver::solve(&d, &st, &goal_opts(Objective::Forge)).unwrap();
+    assert!(sol.violations.is_empty(), "{:?}", sol.violations);
+    assert!(sol.eval.forge_took.iter().sum::<f64>() < 1e-9);
+}

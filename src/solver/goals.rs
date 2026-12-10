@@ -83,6 +83,30 @@ impl ForgeLine {
         g >= 0 && self.delivered[g as usize] + waiting < self.needed[g as usize]
     }
 
+    /// What `ForgeSystem.Restore` does when the game loads a save. Counts of goods the stage no
+    /// longer asks for move to the variants that replaced them, and a stage that already has
+    /// everything is ready to build with exactly its needs. An update can lower the needs below
+    /// what a save delivered, so the save's own `ready` flag is not enough.
+    pub fn restore(&mut self) {
+        for d in self.delivered.iter_mut() {
+            *d = (*d).max(0);
+        }
+        if self.needed[4] <= 0 && self.delivered[4] > 0 {
+            if let Some(g) = [9, 10].into_iter().find(|&g| self.needed[g] > 0) {
+                self.delivered[g] = self.needed[g].min(self.delivered[4] + self.delivered[g]);
+                self.delivered[4] = 0;
+            }
+        }
+        if self.needed[5] <= 0 && self.delivered[5] > 0 && self.needed[8] > 0 {
+            self.delivered[8] = self.needed[8].min(self.delivered[5] + self.delivered[8]);
+            self.delivered[5] = 0;
+        }
+        if !self.ready && (0..FORGE_GOODS).all(|g| self.delivered[g] >= self.needed[g]) {
+            self.delivered = self.needed;
+            self.ready = true;
+        }
+    }
+
     /// `ForgeSystem.Took(cargo)`; returns the good counted.
     pub fn took(&mut self, stage: i32, group: i32, variant: i32) -> Option<usize> {
         if self.ready {
@@ -165,6 +189,7 @@ pub fn forge_target(
             line.delivered[g] = *d;
         }
     }
+    line.restore();
     let needs = def
         .needs
         .iter()
@@ -363,6 +388,39 @@ mod tests {
         assert_eq!(f.took(4, 5, 0), Some(9));
         assert!(f.ready);
         assert!(!f.wants(4, 5, 0, 0));
+    }
+
+    #[test]
+    fn forge_restore_matches_the_game() {
+        // more delivered than the stage needs now: ready, with exactly its needs
+        let mut f = ForgeLine {
+            pv: -1,
+            ..Default::default()
+        };
+        f.needed[0] = 216;
+        f.needed[1] = 162;
+        f.delivered[0] = 240;
+        f.delivered[1] = 170;
+        f.restore();
+        assert!(f.ready);
+        assert_eq!(f.delivered, f.needed);
+        // one need still open: surplus stays, nothing is ready
+        f.ready = false;
+        f.delivered[0] = 240;
+        f.delivered[1] = 161;
+        f.restore();
+        assert!(!f.ready);
+        assert_eq!(
+            (f.delivered[0], f.remaining(0), f.remaining(1)),
+            (240, 0, 1)
+        );
+        // counts of a replaced good move to its first needed variant
+        let mut f = ForgeLine::default();
+        f.needed[9] = 81;
+        f.needed[10] = 5;
+        f.delivered[4] = 90;
+        f.restore();
+        assert_eq!((f.delivered[4], f.delivered[9], f.ready), (0, 81, false));
     }
 
     #[test]

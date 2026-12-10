@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-12-10
+
+### Changed
+- Game data updated to the game's 10 December 2026 build (Steam build 27268601): the tool
+  forge's lower part counts, the new robot upgrade and changed upgrade texts.
+
+### Fixed
+- A tool forge stage that already received more parts than it needs after the game update
+  now counts as ready, as in the game, instead of as still collecting.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added
@@ -47,5 +57,6 @@ First public release.
 - Desktop GUI with a zoomable blueprint of the deck, animated belts and load colours.
 - Command-line mode with an ASCII map and JSON blueprint export.
 
+[0.2.1]: https://github.com/JannickDEV/lost-bitcoin-planner/releases/tag/v0.2.1
 [0.2.0]: https://github.com/JannickDEV/lost-bitcoin-planner/releases/tag/v0.2.0
 [0.1.0]: https://github.com/JannickDEV/lost-bitcoin-planner/releases/tag/v0.1.0

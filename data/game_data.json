@@ -743,6 +743,11 @@
   },
   {
    "id": 147,
+   "name": "BuddyBulk",
+   "base": 0.0
+  },
+  {
+   "id": 148,
    "name": "Count",
    "base": 0.0
   }
@@ -2842,7 +2847,7 @@
   {
    "id": "stick_guard",
    "name": "Stick guard",
-   "description": "USB sticks no longer burn: the furnace spits them back out.",
+   "description": "USB sticks no longer burn: the furnace spits them back out. Can be turned off in the shop.",
    "category": "Furnace",
    "sort_order": 51,
    "max_level": 1,
@@ -4015,6 +4020,36 @@
    "requires": "buddy_scanner",
    "requires_level": 1,
    "also_requires": "buddy_turbo",
+   "needs_robot": true,
+   "needs_vehicle": false,
+   "needs_factory": false,
+   "needs_schlund": false
+  },
+  {
+   "id": "buddy_bulk",
+   "name": "Bin scan",
+   "description": "Up to 200 sticks a trip in its bin, the computer reads them all at once.",
+   "category": "Automation",
+   "sort_order": 136,
+   "max_level": 1,
+   "base_cost": 250000000.0,
+   "cost_growth": 1.5,
+   "costs": [],
+   "level_costs_at_100pct": [
+    250000000.0
+   ],
+   "effects": [
+    {
+     "stat": 147,
+     "stat_name": "BuddyBulk",
+     "op": "Add",
+     "per_level": 1.0,
+     "levels": []
+    }
+   ],
+   "requires": "buddy_scanner",
+   "requires_level": 1,
+   "also_requires": "buddy_hyper",
    "needs_robot": true,
    "needs_vehicle": false,
    "needs_factory": false,
@@ -6404,17 +6439,17 @@
      "needs": [
       {
        "good": 0,
-       "count": 240,
+       "count": 216,
        "variant": 0
       },
       {
        "good": 1,
-       "count": 180,
+       "count": 162,
        "variant": 0
       },
       {
        "good": 3,
-       "count": 120,
+       "count": 108,
        "variant": 0
       }
      ]
@@ -6425,17 +6460,17 @@
      "needs": [
       {
        "good": 0,
-       "count": 300,
+       "count": 270,
        "variant": 0
       },
       {
        "good": 2,
-       "count": 240,
+       "count": 216,
        "variant": 0
       },
       {
        "good": 9,
-       "count": 120,
+       "count": 108,
        "variant": 0
       }
      ]
@@ -6446,17 +6481,17 @@
      "needs": [
       {
        "good": 8,
-       "count": 90,
+       "count": 81,
        "variant": 0
       },
       {
        "good": 10,
-       "count": 120,
+       "count": 108,
        "variant": 0
       },
       {
        "good": 1,
-       "count": 240,
+       "count": 216,
        "variant": 0
       }
      ]
