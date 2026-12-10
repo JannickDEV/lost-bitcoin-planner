@@ -87,6 +87,7 @@ pub struct SaveData {
     pub vehicles_found: bool,
     pub buddy_parts: i32,
     pub drones_parked: i32,
+    pub trophies_placed: i32,
     pub forge: Option<ForgeSave>,
     pub stick_station_placed: bool,
     pub upgrades: Vec<UpgradeSave>,
@@ -106,6 +107,7 @@ impl Default for SaveData {
             vehicles_found: false,
             buddy_parts: 0,
             drones_parked: 0,
+            trophies_placed: 0,
             forge: None,
             stick_station_placed: false,
             upgrades: vec![],
@@ -210,6 +212,13 @@ pub fn player_state(data: &GameData, s: &SaveData) -> PlayerState {
         }
     }
     st.drone_rate_measured = if n > 0 { Some(rate / n as f64) } else { None };
+    if n > 0 {
+        st.drone_rate_levels = st.levels.clone();
+    }
+    // `Trophies.DroneFactor`
+    if s.trophies_placed & (1 << 4) != 0 {
+        st.drone_trip.speed_factor = 1.15;
+    }
     // Category mix of recent drone loads on unfiltered cranes (drones pick what lies near the
     // crane, which is rarely an even mix).
     let mut mix = [0.0f64; 3];

@@ -98,8 +98,8 @@ pub fn build(data: &GameData, st: &PlayerState) -> Vec<Section> {
                     "{} drone(s), each adding about {:.3} loads/s to its crane ({}). A crane unloads one drone at a time, at most {:.2} drone loads/s. Drones follow the crane's filter and never carry finds.",
                     r.drones.total,
                     r.drones.per_drone,
-                    if r.drones.measured { "measured in your save" } else { "default estimate" },
-                    r.drones.unload_cap
+                    crate::solver::explain::drone_source(&r.drones),
+                    r.drone_flow(i32::MAX)
                 ),
             ));
         }
@@ -275,7 +275,7 @@ pub fn build(data: &GameData, st: &PlayerState) -> Vec<Section> {
             ),
             row(
                 "Drums",
-                if ctx.refinery_fed {
+                if r.drums.automatic {
                     format!(
                         "Each refinery holds {} drums and yours are delivered automatically.",
                         rr.tank

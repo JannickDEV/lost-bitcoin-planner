@@ -114,9 +114,18 @@ struct Args {
     /// Tap lines into the tool forge for its current stage (on by default with --objective forge).
     #[arg(long)]
     forge: bool,
-    /// Number of refineries to run.
-    #[arg(long, default_value_t = 0)]
-    refineries: usize,
+    /// Number of refineries to run, or "auto" for a suggestion.
+    #[arg(long, default_value = "auto")]
+    refineries: String,
+    /// Full drums per hour you can bring to refineries (default: calculated from your upgrades).
+    #[arg(long)]
+    drums_per_hour: Option<f64>,
+    /// Metres between the cranes' belts and the scrap your drones pick up.
+    #[arg(long)]
+    drone_distance: Option<f64>,
+    /// Metres the scrap surface there lies below ground level.
+    #[arg(long)]
+    drone_depth: Option<f64>,
     /// What the refineries make.
     #[arg(long, value_enum, default_value = "auto")]
     refinery_mode: RefMode,
@@ -155,6 +164,12 @@ fn load_state(
     };
     if let Some(p) = &args.state {
         st = read_state(p)?;
+    }
+    if let Some(d) = args.drone_distance {
+        st.drone_trip.distance = d.max(0.0);
+    }
+    if let Some(d) = args.drone_depth {
+        st.drone_trip.depth = d.max(0.0);
     }
     Ok((st, save))
 }
@@ -216,7 +231,14 @@ fn objective_and_goals(args: &Args) -> Result<(Objective, planner::solver::plan:
         AssemblyGoal::Auto
     };
     g.forge = args.forge;
-    g.refineries = args.refineries;
+    g.refinery_auto = args.refineries.eq_ignore_ascii_case("auto");
+    if !g.refinery_auto {
+        g.refineries = args
+            .refineries
+            .parse()
+            .context("--refineries needs a number or \"auto\"")?;
+    }
+    g.drums_per_hour = args.drums_per_hour.map(|d| d.max(0.0));
     g.refinery_mode = match args.refinery_mode {
         RefMode::Auto => RefineryMode::Auto,
         RefMode::Granulate => RefineryMode::Granulate,

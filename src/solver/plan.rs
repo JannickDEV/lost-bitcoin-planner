@@ -211,8 +211,12 @@ pub struct Goals {
     pub assembly: AssemblyGoal,
     /// Tap lines whose product the tool forge's current stage still needs.
     pub forge: bool,
-    /// Number of refineries to run (0 = none).
+    /// Number of refineries to run (ignored with `refinery_auto`).
     pub refineries: usize,
+    /// Let the planner choose how many refineries pay off with the drums available.
+    pub refinery_auto: bool,
+    /// Full drums per hour the player can supply (None = calculated from the upgrades).
+    pub drums_per_hour: Option<f64>,
     pub refinery_mode: RefineryMode,
     /// Priorities for `Objective::Mix`.
     pub mix: Mix,
@@ -245,6 +249,8 @@ impl Default for Goals {
             assembly: AssemblyGoal::Auto,
             forge: false,
             refineries: 0,
+            refinery_auto: true,
+            drums_per_hour: None,
             refinery_mode: RefineryMode::Auto,
             mix: Mix::default(),
         }
@@ -276,8 +282,8 @@ pub struct Rates {
     pub finds_per_lift: f64,
     /// Tool forge acceptance state (None = no forge goal / nothing needed).
     pub forge_line: Option<goals::ForgeLine>,
-    /// Refineries never run dry (drums arrive automatically).
-    pub refinery_fed: bool,
+    /// Drums the player's upgrades fill, and whether they reach refineries automatically.
+    pub drums: goals::DrumSupply,
 }
 
 impl Rates {
@@ -288,6 +294,16 @@ impl Rates {
         stats: &[f32],
     ) -> Rates {
         let fs = prog.factory_settings(stats);
+        // stats at the time the game measured the drones
+        let then = st.drone_rate_measured.map(|_| {
+            if st.drone_rate_levels.is_empty() {
+                stats.to_vec()
+            } else {
+                let mut s = st.clone();
+                s.levels = st.drone_rate_levels.clone();
+                prog.stats(&s)
+            }
+        });
         Rates {
             crane_period: (data.factory.sim.crane_min_period.max(fs.crane_seconds)) as f64,
             machine_time: fs.machine_time as f64,
@@ -299,7 +315,12 @@ impl Rates {
             filter: prog.crane_filter_available(stats),
             splitters: prog.usable_kind(st, stats, crate::data::Kind::Splitter),
             mergers: prog.usable_kind(st, stats, crate::data::Kind::Merger),
-            drones: DroneModel::from_stats(data, stats, st.drones_parked, st.drone_rate_measured),
+            drones: DroneModel::from_stats(
+                stats,
+                st.drones_parked,
+                st.drone_trip,
+                st.drone_rate_measured.zip(then.as_deref()),
+            ),
             mix: RawMix::default(),
             drone_mix: st
                 .drone_mix
@@ -313,7 +334,7 @@ impl Rates {
             filter_hit: 1.0,
             finds_per_lift: goals::find_model(data, stats).per_lift,
             forge_line: goals::forge_target(data, prog, st, stats).map(|t| t.line),
-            refinery_fed: goals::refinery_fed(stats),
+            drums: goals::drum_supply(stats, None),
         }
     }
 
@@ -334,7 +355,14 @@ impl Rates {
 
     /// Loads per second delivered by one crane with `drones` assigned.
     pub fn crane_rate(&self, drones: i32) -> f64 {
-        1.0 / self.crane_period + self.drones.loads_per_second(drones)
+        1.0 / self.crane_period + self.drone_flow(drones)
+    }
+
+    /// Loads per second `drones` add to one crane. They hand over on the crane's own drop cell, so
+    /// together with the crane they cannot bring more than the belt takes away.
+    pub fn drone_flow(&self, drones: i32) -> f64 {
+        let room = (self.belt_capacity() * BELT_FILL - 1.0 / self.crane_period).max(0.0);
+        self.drones.loads_per_second(drones).min(room)
     }
 
     /// Loads per second per category (Metal, Plastic, Rest) of one crane with `drones` assigned.
@@ -342,7 +370,7 @@ impl Rates {
     /// (`filter_hit`), drones only ever pick matching items.
     pub fn crane_flows(&self, drones: i32, filter: Option<usize>) -> [f64; 3] {
         let own = 1.0 / self.crane_period;
-        let dr = self.drones.loads_per_second(drones);
+        let dr = self.drone_flow(drones);
         match filter {
             Some(cat) => {
                 let mut f = [0.0; 3];
@@ -573,7 +601,6 @@ pub struct Ctx<'a> {
     pub finds: goals::FindModel,
     pub forge: Option<goals::ForgeTarget>,
     pub vault_places: i32,
-    pub refinery_fed: bool,
 }
 
 impl<'a> Ctx<'a> {
@@ -589,7 +616,6 @@ impl<'a> Ctx<'a> {
             finds: goals::find_model(data, &stats),
             forge: goals::forge_target(data, prog, st, &stats),
             vault_places: goals::vault_places(&stats),
-            refinery_fed: goals::refinery_fed(&stats),
         }
     }
 
@@ -803,7 +829,7 @@ pub fn load_values(ctx: &Ctx, term_m: (usize, i32), term_p: (usize, i32)) -> [f6
 
 /// Drone assignment: drones are worth the same number of loads on every crane, so each drone goes
 /// to the crane whose loads are worth most (filtered cranes carry only their category; drones use
-/// the crane's filter), spreading evenly inside a class and respecting the per-crane unload limit.
+/// the crane's filter), spreading evenly inside a class and respecting what one crane can take.
 /// Cranes are indexed metal-filtered first, then plastic-filtered, then unfiltered.
 pub fn assign_drones(
     ctx: &Ctx,
@@ -832,15 +858,16 @@ pub fn assign_drones(
     for _ in 0..r.drones.total.max(0) {
         let best = (0..n)
             .filter(|&i| d[i] < r.drones.per_crane_cap)
-            .max_by(|&a, &b| {
-                value(a)
-                    .partial_cmp(&value(b))
-                    .unwrap()
+            .map(|i| (i, r.drone_flow(d[i] + 1) - r.drone_flow(d[i])))
+            .filter(|&(_, more)| more > 1e-9)
+            .max_by(|&(a, ma), &(b, mb)| {
+                round6(value(a) * ma)
+                    .total_cmp(&round6(value(b) * mb))
                     .then(d[b].cmp(&d[a]))
                     .then(b.cmp(&a))
             });
         match best {
-            Some(i) => d[i] += 1,
+            Some((i, _)) => d[i] += 1,
             None => break,
         }
     }
@@ -849,6 +876,16 @@ pub fn assign_drones(
 
 /// Enumerate candidate plans, best first for the chosen objective.
 pub fn enumerate(ctx: &Ctx, cons: &Constraints) -> Vec<Plan> {
+    let ref_opts = refinery_options(ctx, &cons.goals);
+    enumerate_with(ctx, cons, &ref_opts)
+}
+
+/// `enumerate` with these refinery options.
+pub fn enumerate_with(
+    ctx: &Ctx,
+    cons: &Constraints,
+    ref_opts: &[Option<RefineryOption>],
+) -> Vec<Plan> {
     let r = &ctx.rates;
     let max_c = r.max_cranes.max(cons.fixed_cranes.len());
     if max_c == 0 {
@@ -861,7 +898,6 @@ pub fn enumerate(ctx: &Ctx, cons: &Constraints) -> Vec<Plan> {
     let term_m = ctx.terminal_options(CAT_METAL);
     let term_p = ctx.terminal_options(CAT_PLASTIC);
     let asm_opts = assembly_options(ctx, cons);
-    let ref_opts = refinery_options(ctx, &cons.goals);
     let mut plans = Vec::new();
     for &n in &counts {
         // filter assignments: (#metal-filtered, #plastic-filtered); the rest are unfiltered
@@ -883,7 +919,7 @@ pub fn enumerate(ctx: &Ctx, cons: &Constraints) -> Vec<Plan> {
                         None => continue,
                     };
                     for &asm in &asm_opts {
-                        for &ro in &ref_opts {
+                        for &ro in ref_opts {
                             if let Some(p) = finalize(ctx, cons, base.clone(), asm, ro) {
                                 plans.push(p);
                             }
@@ -959,20 +995,25 @@ pub struct Score {
 
 impl Score {
     pub fn new(ctx: &Ctx, cons: &Constraints, plans: &[Plan]) -> Score {
-        let mut best = [0.0f64; 5];
-        for p in plans {
-            for (b, m) in best.iter_mut().zip(plan_metrics(p)) {
-                *b = b.max(m);
-            }
-        }
         let mut goals = cons.goals.mix.active(ctx);
         if goals.is_empty() {
             goals.push((MixGoal::Coins, Priority::Normal));
         }
-        Score {
+        let mut s = Score {
             objective: cons.objective,
             goals,
-            best,
+            best: [0.0; 5],
+        };
+        s.include(plans);
+        s
+    }
+
+    /// Raise the best values to what these plans reach.
+    pub fn include(&mut self, plans: &[Plan]) {
+        for p in plans {
+            for (b, m) in self.best.iter_mut().zip(plan_metrics(p)) {
+                *b = b.max(m);
+            }
         }
     }
 
@@ -1068,49 +1109,102 @@ pub fn assembly_options(ctx: &Ctx, cons: &Constraints) -> Vec<Option<(usize, usi
 
 /// Refinery choices to try for these goals.
 pub fn refinery_options(ctx: &Ctx, g: &Goals) -> Vec<Option<RefineryOption>> {
-    if g.refineries == 0 || !ctx.has("refinery") {
+    if g.refinery_auto || g.refineries == 0 || !ctx.has("refinery") {
         return vec![None];
     }
-    let count = g.refineries;
+    refinery_products(ctx, g.refinery_mode, g.refineries)
+        .into_iter()
+        .map(Some)
+        .collect()
+}
+
+/// Drums per hour one refinery uses (the same for both products).
+pub fn drums_per_refinery(ctx: &Ctx, setting: i32) -> f64 {
+    let r = &ctx.data.factory.refinery;
+    let per_drum = if setting == 1 {
+        r.fuel_per_drum
+    } else {
+        r.granulate_per_drum
+    };
+    3600.0 / (ctx.refinery_cycle(setting) * per_drum.max(1) as f64)
+}
+
+/// Income and cost a refinery option adds to a factory: it has its own line and seller, so both
+/// simply add up.
+pub fn refinery_value(ctx: &Ctx, o: &RefineryOption) -> Option<(f64, f64)> {
+    let p = Plan {
+        label: String::new(),
+        cranes: vec![],
+        groups: vec![],
+        income: 0.0,
+        scrap_rate: 0.0,
+        cost: 0.0,
+        machines: 0,
+        assembly: None,
+        extras: PlanExtras::default(),
+    };
+    let cons = Constraints::default();
+    let p = finalize(ctx, &cons, p, None, Some(*o))?;
+    Some((p.income, p.cost))
+}
+
+/// The refinery options worth trying for a suggestion: no other option earns more for less.
+pub fn refinery_candidates(ctx: &Ctx, mode: RefineryMode, count: usize) -> Vec<RefineryOption> {
+    let mut v: Vec<(f64, f64, RefineryOption)> = refinery_products(ctx, mode, count)
+        .into_iter()
+        .filter_map(|o| refinery_value(ctx, &o).map(|(inc, cost)| (inc, cost, o)))
+        .collect();
+    v.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.total_cmp(&b.1)));
+    let mut cheapest = f64::INFINITY;
+    v.retain(|x| {
+        let keep = x.1 < cheapest - 1e-6;
+        cheapest = cheapest.min(x.1);
+        keep
+    });
+    v.into_iter().map(|x| x.2).collect()
+}
+
+/// Every product `count` refineries can end in.
+fn refinery_products(ctx: &Ctx, mode: RefineryMode, count: usize) -> Vec<RefineryOption> {
     let mut v = Vec::new();
-    if g.refinery_mode != RefineryMode::Fuel {
+    if mode != RefineryMode::Fuel {
         // granulate enters the plastic chain at the second stage
-        v.push(Some(RefineryOption {
+        v.push(RefineryOption {
             count,
             setting: 0,
             stages: 0,
             job: -1,
-        }));
+        });
         for (n, (id, _)) in chain(CAT_PLASTIC).iter().enumerate().skip(1) {
             if !ctx.has(id) {
                 break;
             }
             if *id == "printer" {
                 for &j in &ctx.printer_jobs {
-                    v.push(Some(RefineryOption {
+                    v.push(RefineryOption {
                         count,
                         setting: 0,
                         stages: n,
                         job: j as i32,
-                    }));
+                    });
                 }
             } else {
-                v.push(Some(RefineryOption {
+                v.push(RefineryOption {
                     count,
                     setting: 0,
                     stages: n,
                     job: -1,
-                }));
+                });
             }
         }
     }
-    if g.refinery_mode != RefineryMode::Granulate {
-        v.push(Some(RefineryOption {
+    if mode != RefineryMode::Granulate {
+        v.push(RefineryOption {
             count,
             setting: 1,
             stages: 0,
             job: -1,
-        }));
+        });
     }
     v
 }
@@ -1261,14 +1355,8 @@ pub fn finalize(
                 setting: o.setting,
             },
         });
-        let per_drum = if o.setting == 1 {
-            ctx.data.factory.refinery.fuel_per_drum
-        } else {
-            ctx.data.factory.refinery.granulate_per_drum
-        }
-        .max(1) as f64;
         ex.refineries = o.count;
-        ex.drums_per_hour = o.count as f64 * 3600.0 / (cyc * per_drum);
+        ex.drums_per_hour = o.count as f64 * drums_per_refinery(ctx, o.setting);
     }
     // ---- finds and vaults
     let own = 1.0 / r.crane_period;

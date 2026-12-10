@@ -15,6 +15,11 @@ pub const FORGE_GOODS: usize = 11;
 
 /// Stats used here that have no constant in `data::stat`.
 const STAT_REFINERY_FEED: usize = 128;
+const STAT_PUMP_COUNT: usize = 97;
+const STAT_PUMP_RATE: usize = 99;
+const STAT_PUMP_LAUNCHER: usize = 101;
+/// `OilPump.DrumMetres`
+const DRUM_UNITS: f64 = 180.0;
 const STAT_VAULT_STICKS: usize = 130;
 
 /// `ForgeGoods.Of`: the forge good an item counts as (-1 = none).
@@ -330,9 +335,26 @@ pub fn vault_sends_sticks(stats: &[f32], st: &PlayerState) -> bool {
     stats.get(STAT_VAULT_STICKS).copied().unwrap_or(0.0) >= 0.5 && st.stick_station
 }
 
-/// Whether drums reach refineries automatically.
-pub fn refinery_fed(stats: &[f32]) -> bool {
-    stats.get(STAT_REFINERY_FEED).copied().unwrap_or(0.0) >= 0.5
+/// Full drums per hour the player can feed refineries with.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
+pub struct DrumSupply {
+    pub per_hour: f64,
+    /// They reach the refineries without the player.
+    pub automatic: bool,
+    /// Entered by the player instead of calculated from upgrades.
+    pub given: bool,
+}
+
+/// Drum supply from the player's upgrades (`OilPump.Pump`: every pump fills `rate / DRUM_UNITS`
+/// drums a second while it stands over oil), or `given` drums per hour.
+pub fn drum_supply(stats: &[f32], given: Option<f64>) -> DrumSupply {
+    let s = |i: usize| stats.get(i).copied().unwrap_or(0.0) as f64;
+    let pumps = s(STAT_PUMP_COUNT).round().max(0.0);
+    DrumSupply {
+        per_hour: given.unwrap_or(pumps * s(STAT_PUMP_RATE) * 3600.0 / DRUM_UNITS),
+        automatic: pumps > 0.0 && s(STAT_PUMP_LAUNCHER) >= 0.5 && s(STAT_REFINERY_FEED) >= 0.5,
+        given: given.is_some(),
+    }
 }
 
 /// Display name of a product key, or None when the product is not in the data.

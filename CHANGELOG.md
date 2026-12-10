@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-10
+
+### Added
+- Drone speed and drone load upgrades count. Without a rate measured in your save, the planner
+  calculates one from a drone's flight, load and unloading time instead of the game's flat
+  default of 0.08 loads/s, which ignores both upgrades. Measured rates are scaled when you plan
+  with more upgrades. Flight distance and depth can be set under Constraints
+  (`--drone-distance`, `--drone-depth`).
+- Refinery suggestion: the planner adds refineries one at a time while your drums last and the
+  simulated factory gets better, and shows what each number brings. Enter the drums per hour you
+  can supply, or let it calculate them from your upgrades (`--refineries auto`,
+  `--drums-per-hour`).
+
+### Changed
+- More layout variations, tried on all processor cores. Larger plans fit more often and combined
+  goals solve faster.
+- A layout slightly over budget is arranged again to fit instead of being dropped.
+
+### Fixed
+- "Next upgrades" credited upgrades with income that only came from ignoring the budget.
+- Refineries counted as supplied automatically with nothing filling the drums.
+
 ## [0.3.0] - 2026-12-10
 
 ### Added

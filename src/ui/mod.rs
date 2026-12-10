@@ -175,7 +175,10 @@ impl App {
         };
         match crate::save::read_save(&path) {
             Ok(s) => {
+                let trip = self.st.drone_trip;
                 self.st = crate::save::player_state(&self.data, &s);
+                self.st.drone_trip.distance = trip.distance;
+                self.st.drone_trip.depth = trip.depth;
                 let prog = Progression::new(&self.data);
                 let fixes = prog.sanitize(&mut self.st);
                 self.existing = Some(crate::save::blueprint(&self.data, &s));
@@ -451,13 +454,23 @@ impl App {
                 if has_ref {
                     ui.label(bname("refinery"));
                     ui.horizontal(|ui| {
-                        ui.add(egui::DragValue::new(&mut self.goals.refineries).range(0..=4));
+                        ui.checkbox(&mut self.goals.refinery_auto, "Suggest")
+                            .on_hover_text(
+                                "Let the planner add them one at a time for as long as your drums last and the factory gets better.",
+                            );
+                        if !self.goals.refinery_auto {
+                            ui.add(
+                                egui::DragValue::new(&mut self.goals.refineries)
+                                    .range(0..=solver::MAX_REFINERIES),
+                            );
+                        }
                         let label = |m: RefineryMode| match m {
                             RefineryMode::Auto => "Auto".to_string(),
                             RefineryMode::Granulate => pname((1, 2, 0)),
                             RefineryMode::Fuel => pname((3, 3, 0)),
                         };
-                        ui.add_enabled_ui(self.goals.refineries > 0, |ui| {
+                        let on = self.goals.refinery_auto || self.goals.refineries > 0;
+                        ui.add_enabled_ui(on, |ui| {
                             egui::ComboBox::from_id_salt("ref_mode")
                                 .selected_text(label(self.goals.refinery_mode))
                                 .show_ui(ui, |ui| {
@@ -475,6 +488,34 @@ impl App {
                                 });
                         });
                     });
+                    ui.end_row();
+                    let mut given = self.goals.drums_per_hour.is_some();
+                    let calculated = ctx.rates.drums.per_hour;
+                    if ui
+                        .checkbox(&mut given, "Drums per hour")
+                        .on_hover_text(
+                            "Full drums you can bring to the factory. Unticked: calculated from your upgrades.",
+                        )
+                        .changed()
+                    {
+                        self.goals.drums_per_hour = given.then_some(calculated.max(4.0));
+                    }
+                    match &mut self.goals.drums_per_hour {
+                        Some(d) => {
+                            ui.add(
+                                egui::DragValue::new(d)
+                                    .range(0.0..=10000.0)
+                                    .speed(0.5)
+                                    .max_decimals(1),
+                            );
+                        }
+                        None => {
+                            ui.label(
+                                RichText::new(format!("{calculated:.0} (calculated)"))
+                                    .color(theme::MUTED),
+                            );
+                        }
+                    }
                     ui.end_row();
                 }
             });
@@ -794,6 +835,25 @@ impl App {
                      heap around the crane; 100 % = matching scrap always on top.",
                 );
             }
+            if Ctx::new(&data, &prog, &self.st).rates.drones.total > 0 {
+                let t = &mut self.st.drone_trip;
+                ui.add(
+                    egui::Slider::new(&mut t.distance, 0.0..=80.0)
+                        .text("drone flight (m)")
+                        .fixed_decimals(0),
+                )
+                .on_hover_text(
+                    "How far your drones fly from a crane's belt to the scrap they pick up. Scrap next to the deck is about 8 to 10 m away; raise it when that is used up.",
+                );
+                ui.add(
+                    egui::Slider::new(&mut t.depth, 0.0..=90.0)
+                        .text("pickup depth (m)")
+                        .fixed_decimals(0),
+                )
+                .on_hover_text(
+                    "How far the scrap surface next to the deck lies below ground level.",
+                );
+            }
             ui.add(egui::Slider::new(&mut self.fps, 20.0..=120.0).text("sim fps"))
                 .on_hover_text("Simulation step rate. 60 matches the game.");
         });
@@ -1024,6 +1084,10 @@ impl App {
                     ui.add_space(8.0);
                     theme::card(ui, |ui| tradeoff_ui(ui, sol));
                 }
+                if let Some(a) = &sol.refinery {
+                    ui.add_space(8.0);
+                    theme::card(ui, |ui| refinery_ui(ui, &self.data, a));
+                }
                 ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
                     if sol.violations.is_empty() {
@@ -1064,9 +1128,16 @@ impl App {
                 ui.add_space(8.0);
                 theme::card(ui, |ui| {
                     theme::section(ui, "Why this layout");
+                    let advice: Vec<String> = sol
+                        .refinery
+                        .iter()
+                        .flat_map(|a| crate::solver::explain::refinery_advice(&self.data, a))
+                        .collect();
                     for l in sol.explanation.iter().skip(1).filter(|l| {
                         // shown in their own cards
-                        !l.starts_with("Simulated alternatives") && !l.starts_with("Goal - ")
+                        !l.starts_with("Simulated alternatives")
+                            && !l.starts_with("Goal - ")
+                            && !advice.contains(l)
                     }) {
                         explain_line(ui, l);
                     }
@@ -2049,6 +2120,65 @@ fn tradeoff_ui(ui: &mut egui::Ui, sol: &Solution) {
             .size(11.0)
             .color(theme::FAINT),
     );
+}
+
+/// How many refineries the planner suggests, and what every number it tried brings.
+fn refinery_ui(ui: &mut egui::Ui, data: &GameData, a: &solver::RefineryAdvice) {
+    let name = data
+        .building("refinery")
+        .map(|b| b.name.clone())
+        .unwrap_or_default();
+    theme::section(ui, "Suggested count");
+    ui.label(
+        RichText::new(format!("{} x {name}", a.count))
+            .size(17.0)
+            .strong()
+            .color(theme::AMBER),
+    );
+    if let Some(l) = crate::solver::explain::refinery_advice(data, a).first() {
+        // the first sentence repeats the number
+        let why = l.split_once("; ").map_or(l.as_str(), |x| x.1);
+        let mut c = why.chars();
+        let why: String = c
+            .next()
+            .map(|f| f.to_uppercase().chain(c).collect())
+            .unwrap_or_default();
+        ui.label(RichText::new(why).size(12.5).color(theme::MUTED));
+    }
+    if a.steps.len() < 2 {
+        return;
+    }
+    ui.add_space(4.0);
+    egui::Grid::new("refinery_steps")
+        .num_columns(4)
+        .spacing([14.0, 4.0])
+        .striped(true)
+        .show(ui, |ui| {
+            for h in ["Count", "Coins/min", "Cost", "Drums/h"] {
+                ui.label(RichText::new(h).size(11.0).color(theme::FAINT));
+            }
+            ui.end_row();
+            for s in &a.steps {
+                let c = if s.count == a.count {
+                    theme::BTC
+                } else {
+                    theme::TEXT
+                };
+                ui.label(RichText::new(s.count.to_string()).color(c));
+                match s.income {
+                    Some(i) => {
+                        ui.label(RichText::new(thousands(i * 60.0)).color(c));
+                        ui.label(thousands(s.cost));
+                    }
+                    None => {
+                        ui.label(RichText::new("does not fit").color(theme::FAINT));
+                        ui.label("");
+                    }
+                }
+                ui.label(format!("{:.1}", s.drums_per_hour));
+                ui.end_row();
+            }
+        });
 }
 
 /// Tiles for the goals beyond income (only those the plan uses).

@@ -40,6 +40,12 @@ pub struct PlayerState {
     /// Per-drone crane delivery rate measured by the game (`CraneLog`), loads/s, if known.
     #[serde(default)]
     pub drone_rate_measured: Option<f64>,
+    /// Upgrade levels at the time of that measurement.
+    #[serde(default)]
+    pub drone_rate_levels: BTreeMap<String, i32>,
+    /// How far drones fly for a load (used for the calculated rate).
+    #[serde(default)]
+    pub drone_trip: crate::sim::drones::DroneTrip,
     /// Metal / Plastic / Rest counts of recent drone loads on unfiltered cranes, if known.
     #[serde(default)]
     pub drone_mix: Option<[f64; 3]>,
@@ -71,6 +77,8 @@ impl Default for PlayerState {
             deck_north_first: true,
             drones_parked: 0,
             drone_rate_measured: None,
+            drone_rate_levels: BTreeMap::new(),
+            drone_trip: Default::default(),
             drone_mix: None,
             forge: None,
             stick_station: false,

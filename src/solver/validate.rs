@@ -39,8 +39,8 @@ pub fn build_sim(
         .with_find_share(rates.find_share());
     let mut sim = Sim::new(data, settings, Box::new(feed));
     sim.forge_line = rates.forge_line.clone();
-    // a full tank; with the automatic feed drums keep arriving (the oil chain's rate is untraced)
-    sim.endless_fuel = rates.refinery_fed;
+    // a full tank, which lasts far longer than the measurement; drums that arrive keep it full
+    sim.endless_fuel = rates.drums.automatic;
     sim.allowed = Some(deck.allowed_mask());
     sim.drones_active = rates.drones.total;
     sim.drone_per_drone = rates.drones.per_drone;

@@ -66,6 +66,77 @@ pub fn fmt_secs(s: f64) -> String {
     }
 }
 
+/// Where the drone rate comes from.
+pub fn drone_source(d: &crate::sim::drones::DroneModel) -> String {
+    if d.measured {
+        "measured by the game in your save, scaled by drone upgrades since then".into()
+    } else {
+        format!(
+            "calculated from your drone upgrades: {:.0} item(s) per flight of {:.1} s",
+            d.trip.items, d.trip.seconds
+        )
+    }
+}
+
+/// The refinery suggestion in words.
+pub fn refinery_advice(data: &GameData, a: &super::RefineryAdvice) -> Vec<String> {
+    use super::RefineryLimit as L;
+    let name = data
+        .building("refinery")
+        .map(|b| b.name.clone())
+        .unwrap_or_default();
+    let supply = format!(
+        "{:.1} drums/h ({})",
+        a.supply.per_hour,
+        if a.supply.given {
+            "as you entered"
+        } else {
+            "from your upgrades"
+        }
+    );
+    let why = match a.limit {
+        L::NoDrums => format!(
+            "your progress has no steady source of full drums and none were entered. Each one would need {:.2} drums/h and bring up to {:.0} coins/s for {:.0} coins including its line",
+            a.drums_each, a.income_each, a.cost_each
+        ),
+        L::Drums => format!("your supply of {supply} does not last for another one"),
+        L::Room => "another one does not fit on the deck or into the budget".into(),
+        L::NoGain => "another one does not improve the plan".into(),
+        L::Most => "more were not tried".into(),
+    };
+    // with other goals than coins, the suggested number need not be the one that earns most
+    let chosen = a.steps.iter().find(|s| s.count == a.count);
+    let richest = a
+        .steps
+        .iter()
+        .filter(|s| s.income.is_some())
+        .max_by(|x, y| x.income.unwrap_or(0.0).total_cmp(&y.income.unwrap_or(0.0)));
+    let note = match (chosen.and_then(|s| s.income), richest) {
+        (Some(c), Some(r)) if r.count != a.count && r.income.unwrap_or(0.0) > c * 1.01 => format!(
+            ". {} would earn more coins, but {} does better on your chosen objective",
+            r.count, a.count
+        ),
+        _ => String::new(),
+    };
+    let mut out = vec![format!("{name}: {} suggested; {why}{note}.", a.count)];
+    if a.steps.len() > 1 {
+        let steps: Vec<String> = a
+            .steps
+            .iter()
+            .map(|s| match s.income {
+                Some(i) => format!("{} = {:.0} coins/s for {:.0}", s.count, i, s.cost),
+                None => format!("{} = does not fit", s.count),
+            })
+            .collect();
+        out.push(format!(
+            "{name} count compared (whole factory): {}. Each uses {:.2} drums/h of {supply}.",
+            steps.join("; "),
+            a.drums_each
+        ));
+    }
+    out
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn explain(
     data: &GameData,
@@ -78,6 +149,7 @@ pub fn explain(
     cands: &[Candidate],
     ups: &[UpgradeRoi],
     goals_reached: &[super::GoalResult],
+    refinery: Option<&super::RefineryAdvice>,
 ) -> Vec<String> {
     let r = &ctx.rates;
     let mut out = Vec::new();
@@ -140,13 +212,24 @@ pub fn explain(
     if r.drones.total > 0 {
         let d: Vec<String> = plan.cranes.iter().map(|c| c.drones.to_string()).collect();
         out.push(format!(
-            "Drones: {} available, assigned per crane [{}]. Each drone adds {:.3} loads/s ({}); a crane takes at most {:.2} drone loads/s (one unloading drone at a time). Drones follow their crane's filter, so they are placed on the cranes whose loads are worth the most.",
+            "Drones: {} available, assigned per crane [{}]. Each drone adds {:.3} loads/s ({}); a crane takes at most {:.2} drone loads/s (one unloading drone at a time, and the belt must carry it away). Drones follow their crane's filter, so they are placed on the cranes whose loads are worth the most.",
             r.drones.total,
             d.join(", "),
             r.drones.per_drone,
-            if r.drones.measured { "rate measured by the game in your save" } else { "the game's default estimate" },
-            r.drones.unload_cap
+            drone_source(&r.drones),
+            r.drone_flow(i32::MAX)
         ));
+    }
+    if let Some(a) = refinery {
+        out.extend(refinery_advice(data, a));
+    } else if plan.extras.refineries > 0 {
+        let supply = cons.goals.drums_per_hour.unwrap_or(r.drums.per_hour);
+        if plan.extras.drums_per_hour > supply + 1e-6 {
+            out.push(format!(
+                "Warning: the refineries need {:.2} drums/h, but your supply is {supply:.2}. The income below assumes they never run dry.",
+                plan.extras.drums_per_hour
+            ));
+        }
     }
     // lines and ratios
     let pname = |key: (i32, i32, i32)| -> String {
@@ -220,8 +303,8 @@ pub fn explain(
                     pname(if setting == 1 { (3, 3, 0) } else { (1, 2, 0) }),
                     rate,
                     plan.extras.drums_per_hour,
-                    if ctx.refinery_fed {
-                        "; drums arrive automatically (the delivery rate of that chain is not modelled)"
+                    if r.drums.automatic {
+                        "; drums arrive automatically"
                     } else {
                         "; each holds 3 drums, so refill them by hand"
                     }

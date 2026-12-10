@@ -14,9 +14,14 @@
 //!   measured rate, else stored per-drone rate x count, else 0.08 x count.
 //!
 //! The planner reproduces the forecast model; drone flight paths are not simulated (the game's
-//! forecast does not simulate them either).
+//! forecast does not simulate them either). The forecast's 0.08 default ignores drone upgrades, so
+//! without a measured rate the planner calculates one from a trip instead (RobotSystem.Update):
+//! * speed `v = stat 29 * h` (and the saved world bonus), load `n = round(stat 30) * h` items;
+//! * a trip climbs to the cruise height 19.8, flies to the scrap, descends to 1.4 above it and
+//!   returns the same way: `L = 2 * distance + 2 * (19.8 - (surface + 1.4)) + 2`;
+//! * `T = L / v + 0.3 / h (load) + n * 0.4 / h (unload)`, so one drone brings `n / T` loads/s;
+//! * the next drone in line flies 2.3 to the unloading spot before it can start.
 
-use crate::data::GameData;
 use serde::{Deserialize, Serialize};
 
 pub const DEFAULT_PER_DRONE: f64 = 0.08;
@@ -24,7 +29,18 @@ pub const MAX_PER_CRANE: i32 = 99;
 pub const DUE_CAP: f64 = 3.0;
 pub const UNLOAD_SECONDS: f64 = 0.4;
 
+pub const CRUISE_HEIGHT: f64 = 19.8;
+pub const SITE_HOVER: f64 = 1.4;
+pub const LOAD_SECONDS: f64 = 0.3;
+pub const QUEUE_STEP: f64 = 2.3;
+/// Pickups search a 7x7 block, one item per column.
+pub const MAX_SITE_ITEMS: f64 = 49.0;
+/// World height of the top scrap cell's centre at ground level.
+pub const GROUND_CELL: f64 = -0.5;
+
 pub const STAT_ROBOT_COUNT: usize = 28;
+pub const STAT_ROBOT_SPEED: usize = 29;
+pub const STAT_ROBOT_CAPACITY: usize = 30;
 pub const STAT_FACTORY_DRONES: usize = 103;
 pub const STAT_INFERNO: usize = 135;
 pub const STAT_HYPER: usize = 139;
@@ -56,6 +72,63 @@ impl DroneLog {
     }
 }
 
+/// How far drones fly for a load. A property of the yard, not of the player's upgrades.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DroneTrip {
+    /// Horizontal distance from the crane's belt to the scrap, in metres.
+    pub distance: f64,
+    /// How far the scrap surface there lies below ground level, in metres.
+    pub depth: f64,
+    /// Speed bonus from the save that is not an upgrade.
+    pub speed_factor: f64,
+}
+
+impl Default for DroneTrip {
+    /// Drones take the nearest of 24 random spots within 20 m, which averages 7 to 8 m at the deck;
+    /// spots next to a crane hook are skipped, hence 10.
+    fn default() -> Self {
+        DroneTrip {
+            distance: 10.0,
+            depth: 2.0,
+            speed_factor: 1.0,
+        }
+    }
+}
+
+/// What the drone upgrades make of one trip.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct TripRate {
+    /// Items per flight.
+    pub items: f64,
+    /// Seconds per flight, unloading included.
+    pub seconds: f64,
+    /// Loads per second of one drone that never waits.
+    pub per_drone: f64,
+    /// Most loads per second one crane can take from drones (they unload one after another).
+    pub unload_cap: f64,
+}
+
+impl DroneTrip {
+    pub fn rate(&self, stats: &[f32]) -> TripRate {
+        let h = if stats[STAT_HYPER] > 0.0 { 5.0 } else { 1.0 };
+        let v = (stats[STAT_ROBOT_SPEED] as f64 * self.speed_factor * h).max(0.1);
+        let cap = crate::data::round_to_int(stats[STAT_ROBOT_CAPACITY]).max(1) as f64 * h;
+        let items = cap.min(MAX_SITE_ITEMS);
+        let surface = GROUND_CELL - self.depth.max(0.0);
+        let way =
+            2.0 * self.distance.max(0.0) + 2.0 * (CRUISE_HEIGHT - (surface + SITE_HOVER)) + 2.0;
+        let unload = items * UNLOAD_SECONDS / h;
+        let seconds = way / v + LOAD_SECONDS / h + unload;
+        TripRate {
+            items,
+            seconds,
+            per_drone: items / seconds,
+            unload_cap: items / (unload + QUEUE_STEP / v),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct DroneModel {
     /// Drones available for cranes (0 when crane drones are unavailable).
@@ -68,6 +141,8 @@ pub struct DroneModel {
     pub unload_cap: f64,
     /// True when `per_drone` comes from rates measured in the imported save.
     pub measured: bool,
+    /// The calculated trip.
+    pub trip: TripRate,
 }
 
 impl Default for DroneModel {
@@ -78,23 +153,30 @@ impl Default for DroneModel {
             per_drone: DEFAULT_PER_DRONE,
             unload_cap: 1.0 / UNLOAD_SECONDS,
             measured: false,
+            trip: TripRate::default(),
         }
     }
 }
 
 impl DroneModel {
+    /// `measured` is the per-drone rate from the save and the stats it was measured with: a rate
+    /// is scaled by what upgrades since then (or tried out by the planner) change in the trip.
     pub fn from_stats(
-        _data: &GameData,
         stats: &[f32],
         parked: i32,
-        measured: Option<f64>,
+        trip: DroneTrip,
+        measured: Option<(f64, &[f32])>,
     ) -> DroneModel {
         let enabled = stats[STAT_FACTORY_DRONES] > 0.5 && stats[STAT_INFERNO] <= 0.0;
         let owned = crate::data::round_to_int(stats[STAT_ROBOT_COUNT]).max(0);
-        let h = if stats[STAT_HYPER] > 0.0 { 5.0 } else { 1.0 };
-        let per_drone = measured.filter(|r| *r > 0.0).unwrap_or(DEFAULT_PER_DRONE);
-        let unload_cap = h / UNLOAD_SECONDS;
-        let cap = ((unload_cap / per_drone).floor() as i32).clamp(0, MAX_PER_CRANE);
+        let t = trip.rate(stats);
+        let measured = measured.filter(|(r, _)| *r > 0.0);
+        let per_drone = match measured {
+            Some((r, then)) => r * t.per_drone / trip.rate(then).per_drone,
+            None => t.per_drone,
+        };
+        let unload_cap = t.unload_cap;
+        let cap = ((unload_cap / per_drone).ceil() as i32).clamp(1, MAX_PER_CRANE);
         DroneModel {
             total: if enabled {
                 (owned - parked.max(0)).max(0)
@@ -105,6 +187,7 @@ impl DroneModel {
             per_drone,
             unload_cap,
             measured: measured.is_some(),
+            trip: t,
         }
     }
 
@@ -143,6 +226,41 @@ mod tests {
         assert_eq!(DroneModel::setting_drones(768 | 1), 3);
         assert_eq!(DroneModel::with_drones(0x01, 2), 0x201);
         assert_eq!(DroneModel::with_drones(0x02, 500), 0x02 | (99 << 8));
+    }
+
+    fn stats(speed: f32, items: f32) -> Vec<f32> {
+        let mut s = vec![0.0; 160];
+        s[STAT_ROBOT_COUNT] = 7.0;
+        s[STAT_ROBOT_SPEED] = speed;
+        s[STAT_ROBOT_CAPACITY] = items;
+        s[STAT_FACTORY_DRONES] = 1.0;
+        s
+    }
+
+    /// The worked example of the trip: speed 6, one item, 10 m away at ground level.
+    #[test]
+    fn trip_without_upgrades() {
+        let t = DroneTrip {
+            depth: 0.0,
+            ..Default::default()
+        }
+        .rate(&stats(6.0, 1.0));
+        assert!((t.seconds - 10.67).abs() < 0.01, "{t:?}");
+        assert!((t.per_drone - 0.0937).abs() < 0.001, "{t:?}");
+    }
+
+    #[test]
+    fn upgrades_raise_the_rate() {
+        let model = |s: &[f32], m| DroneModel::from_stats(s, 0, DroneTrip::default(), m);
+        let (now, fast, big) = (stats(11.4, 3.0), stats(13.2, 3.0), stats(11.4, 5.0));
+        let base = model(&now, None);
+        assert!(base.per_drone > 0.35 && base.per_drone < 0.5, "{base:?}");
+        assert!(model(&fast, None).per_drone > base.per_drone * 1.05);
+        assert!(model(&big, None).per_drone > base.per_drone * 1.3);
+        // a measured rate stays as it is and grows with further upgrades
+        let m = model(&now, Some((0.3, &now)));
+        assert!(m.measured && (m.per_drone - 0.3).abs() < 1e-9);
+        assert!(model(&big, Some((0.3, &now))).per_drone > 0.39);
     }
 
     #[test]

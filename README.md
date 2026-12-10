@@ -109,7 +109,7 @@ Requirements: Windows 10 or 11 (x64) with OpenGL 2+ graphics.
 2. Start `lost_bitcoin_planner.exe` and press **Load save** with the path field left empty.
    The newest save in the game's save folder is picked up:
    `%USERPROFILE%\AppData\LocalLow\DefaultCompany\Scrap Fortune\save.json`
-3. Pick an objective and press **Solve**. After a few seconds (up to about 20 for combined goals) the planned layout appears on the
+3. Pick an objective and press **Solve**. After a few seconds (up to about 30 for combined goals with refineries) the planned layout appears on the
    deck, with the measured income on the right.
 4. Press **Simulate current** to measure the factory you have built. The plan then shows how
    much it gains over your current factory and how long the rebuild takes to pay for itself.
@@ -138,6 +138,9 @@ loads them as JSON.
 | **Crane count** | uses exactly this many cranes |
 | **Keep existing cranes** | keeps your cranes, their filters and drones where they are |
 | **Filter hit rate** | for filtered cranes: how often the wanted category is on top of the heap (yard dependent) |
+| **Drone flight / pickup depth** | how far your drones fly for a load and how deep the scrap lies there (used when the save has no measured drone rate) |
+| **Refinery: Suggest** | the planner picks the number of refineries: it adds them one at a time while your drums last and the simulated factory gets better. Untick it to set the number yourself. |
+| **Drums per hour** | full drums you can bring to the refineries. Unticked, it is calculated from your upgrades. |
 </details>
 
 ## Spoiler protection
@@ -187,7 +190,8 @@ advance:
 
 - **What lies in the yard.** Unfiltered cranes take metal, plastic and the rest in turn, as in
   the game. Drones pick whatever lies near their crane, so their category mix and rate come
-  from the history in your save. Without a save they use the game's defaults.
+  from the history in your save. Without a measured rate, the planner calculates one from your
+  drone upgrades, the flight distance and the loading and unloading times.
 - **Filtered cranes** only find their category if it is on top of the heap. Lower the
   *filter hit rate* if your cranes dig a lot.
 - **Game updates** can change numbers. The data was extracted for save format v38.
@@ -237,7 +241,9 @@ lost_bitcoin_planner.exe --auto-save --solve --hide-available
 | `--no-vault` / `--vault-hours <h>` | sell finds instead of keeping them / vault room for this many hours of finds (default 4) |
 | `--no-assembly` / `--assembly-job <n>` | never use assembly plants / require this recipe (1-based, as in the guide) |
 | `--forge` | feed the tool forge's current stage (always on with `--objective forge`) |
-| `--refineries <n>` / `--refinery-mode auto\|granulate\|fuel` | refineries to run and what they make |
+| `--refineries <n\|auto>` / `--refinery-mode auto\|granulate\|fuel` | refineries to run (default `auto`: suggest a number) and what they make |
+| `--drums-per-hour <n>` | full drums you can bring to refineries (default: calculated from your upgrades) |
+| `--drone-distance <m>` / `--drone-depth <m>` | how far drones fly for a load (default 10) and how far below ground it lies (default 2) |
 | `--guide` | print the guide for your progress and exit |
 | `--budget <coins>` / `--no-budget` | budget; default with a save is coins + refund |
 | `--machines <n>` | maximum number of processing machines |

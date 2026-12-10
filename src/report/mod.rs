@@ -170,6 +170,8 @@ struct JsonOut<'a> {
     buildings: Vec<JsonItem<'a>>,
     keep_empty: &'a [(i32, i32)],
     drones_per_crane: Vec<i32>,
+    /// Suggested number of refineries and what every tried number brings.
+    refineries: Option<&'a crate::solver::RefineryAdvice>,
     violations: &'a [String],
     explanation: &'a [String],
     next_upgrades: Vec<(String, f64, f64, f64)>,
@@ -208,6 +210,7 @@ pub fn json(data: &GameData, sol: &Solution) -> String {
             .collect(),
         keep_empty: &sol.blueprint.keepouts,
         drones_per_crane: sol.plan.cranes.iter().map(|c| c.drones).collect(),
+        refineries: sol.refinery.as_ref(),
         violations: &sol.violations,
         explanation: &sol.explanation,
         next_upgrades: sol.upgrades.iter().take(5).map(|u| (u.name.clone(), u.cost, u.gain_per_second, u.payback_seconds)).collect(),

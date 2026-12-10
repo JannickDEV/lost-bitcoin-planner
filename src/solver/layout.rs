@@ -576,8 +576,8 @@ pub struct Builder<'a> {
     missed_taps: usize,
     /// Where along the deck's width the cranes gather (0.5 = centre; layout variation).
     crane_side: f64,
-    /// Build the lines behind a sorter in reverse order (layout variation).
-    flip_lines: bool,
+    /// Order in which the lines behind a sorter are built (layout variation, 0..6).
+    line_order: usize,
     sellers: Vec<InPort>,
     /// Sink and forge tap per (group, line) of the plan being laid out.
     sinks: HashMap<(usize, usize), (Sink, bool)>,
@@ -641,7 +641,7 @@ impl<'a> Builder<'a> {
             next_port: 1,
             missed_taps: 0,
             crane_side: 0.5,
-            flip_lines: false,
+            line_order: 0,
             sellers: vec![],
             sinks: HashMap::new(),
             mids: HashMap::new(),
@@ -1826,8 +1826,13 @@ impl<'a> Builder<'a> {
         // sorter outputs: [ahead, right, left] -> ways 0, 1, 2
         let mut used = [false; 3];
         let mut order: Vec<usize> = (0..cats_per_line.len()).collect();
-        if self.flip_lines {
-            order.reverse();
+        match self.line_order {
+            1 => order.reverse(),
+            2 => order.rotate_left(1),
+            3 => order.rotate_right(1),
+            4 if order.len() > 2 => order.swap(0, 1),
+            5 if order.len() > 2 => order.swap(1, 2),
+            _ => {}
         }
         for li in order {
             let cats = &cats_per_line[li];
@@ -1879,98 +1884,139 @@ impl GameData {
     }
 }
 
-/// Lay out a full plan. Tries several crane arrangements / seeds and returns the first success.
+/// Lay out a full plan. Tries several crane arrangements, group orders and line orders on all
+/// processor cores. The first one that connects every forge tap wins, else the one that connects
+/// the most; the result does not depend on how fast the threads run. Belts differ between
+/// attempts, so an attempt that costs more than `limit` (coins, price percent) does not count.
 pub fn layout(
     data: &GameData,
     deck: &Deck,
     plan: &Plan,
     attempts: usize,
+    limit: Option<(f64, i32)>,
 ) -> Result<Blueprint, String> {
-    let fixed: Vec<(i32, i32, i32)> = plan.cranes.iter().filter_map(|c| c.fixed).collect();
-    let mut last = String::from("no attempt");
-    // the first layout that connects every forge tap wins, else the one that connects the most
-    let mut partial: Option<(usize, Blueprint)> = None;
-    for a in 0..attempts.max(1) {
-        let mut b = Builder::new(data, deck);
-        b.set_plan(plan);
-        b.flip_lines = (a / 2) % 2 == 1;
-        b.crane_side = [0.5, 0.2, 0.8][(a / 4) % 3];
-        let pos = match b.choose_cranes(&fixed, plan.cranes.len(), a as u64 * 7) {
-            Some(p) => p,
-            None => return Err("not enough legal crane positions in the open deck zones".into()),
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let n = attempts.max(1);
+    let threads = std::thread::available_parallelism()
+        .map_or(1, |t| t.get())
+        .min(n);
+    let next = AtomicUsize::new(0);
+    // attempts after a complete one cannot win any more
+    let done = AtomicUsize::new(usize::MAX);
+    let mut results: Vec<(usize, Result<(usize, Blueprint), String>)> = std::thread::scope(|sc| {
+        let run = || {
+            let mut out = Vec::new();
+            loop {
+                let a = next.fetch_add(1, Ordering::Relaxed);
+                if a >= n || a > done.load(Ordering::Relaxed) {
+                    return out;
+                }
+                let r = attempt(data, deck, plan, a).and_then(|(missed, bp)| match limit {
+                    Some((most, pct)) if bp.cost(data, pct, true) > most + 1e-6 => {
+                        Err("over budget after layout".into())
+                    }
+                    _ => Ok((missed, bp)),
+                });
+                if matches!(r, Ok((0, _))) {
+                    done.fetch_min(a, Ordering::Relaxed);
+                }
+                out.push((a, r));
+            }
         };
-        b.hold_cranes(&pos);
-        // fixed cranes keep their index order; others follow
-        let mut ok = true;
-        // Build groups in order of decreasing size (largest lines get the best space).
-        let mut order: Vec<usize> = (0..plan.groups.len()).collect();
-        order.sort_by_key(|&g| {
-            Reverse(
-                plan.groups[g]
-                    .lines
-                    .iter()
-                    .map(|l| l.stages.iter().map(|s| s.count).sum::<usize>())
-                    .sum::<usize>(),
-            )
-        });
-        if a % 2 == 1 {
-            order.reverse();
+        let hs: Vec<_> = (0..threads).map(|_| sc.spawn(run)).collect();
+        hs.into_iter()
+            .flat_map(|h| h.join().expect("layout thread"))
+            .collect()
+    });
+    results.sort_by_key(|r| r.0);
+    let mut last = String::from("no attempt");
+    let mut best: Option<(usize, Blueprint)> = None;
+    for (_, r) in results {
+        match r {
+            Ok((missed, bp)) if best.as_ref().is_none_or(|b| missed < b.0) => {
+                best = Some((missed, bp))
+            }
+            Ok(_) => {}
+            Err(e) => last = e,
         }
-        // groups feeding the assembly bank go first and together, so both feeds find it
-        if let Some(asm) = &plan.assembly {
-            let feeds = [asm.metal.0, asm.plastic.0];
-            order.sort_by_key(|g| !feeds.contains(g));
-        }
-        // then the groups that feed the tool forge, so its free ports stay reachable
-        let taps = |g: usize| {
+    }
+    best.map(|b| b.1).ok_or(last)
+}
+
+/// One layout attempt; returns the number of planned forge taps it could not connect.
+fn attempt(
+    data: &GameData,
+    deck: &Deck,
+    plan: &Plan,
+    a: usize,
+) -> Result<(usize, Blueprint), String> {
+    let fixed: Vec<(i32, i32, i32)> = plan.cranes.iter().filter_map(|c| c.fixed).collect();
+    let mut b = Builder::new(data, deck);
+    b.set_plan(plan);
+    // the first 12 attempts vary one thing at a time, later ones mix all variations
+    b.line_order = if a < 12 { (a / 2) % 2 } else { a % 6 };
+    b.crane_side = [0.5, 0.2, 0.8][if a < 12 { (a / 4) % 3 } else { (a / 6) % 3 }];
+    let mut pos = b
+        .choose_cranes(&fixed, plan.cranes.len(), a as u64 * 7)
+        .ok_or("not enough legal crane positions in the open deck zones")?;
+    // neighbouring cranes share a trunk
+    if a >= 12 && (a / 18) % 2 != 1 && fixed.is_empty() {
+        pos.sort();
+    }
+    b.hold_cranes(&pos);
+    // Build groups in order of decreasing size (largest lines get the best space).
+    let mut order: Vec<usize> = (0..plan.groups.len()).collect();
+    order.sort_by_key(|&g| {
+        Reverse(
             plan.groups[g]
                 .lines
                 .iter()
-                .any(|l| l.forge_tap || !l.mid_taps.is_empty())
-                || plan
-                    .assembly
-                    .as_ref()
-                    .is_some_and(|a| a.forge_tap && (a.metal.0 == g || a.plastic.0 == g))
-        };
-        let asm_g: Vec<usize> = plan
-            .assembly
-            .as_ref()
-            .map(|a| vec![a.metal.0, a.plastic.0])
-            .unwrap_or_default();
-        order.sort_by_key(|&g| (!asm_g.contains(&g), !taps(g)));
-        // refineries need no deck edge: they take what is left
-        order.sort_by_key(|&g| plan.groups[g].source != super::plan::Source::Cranes);
-        for g in order {
-            if let Err(e) = b.build_group(plan, g, &pos) {
-                last = e;
-                ok = false;
-                break;
-            }
-        }
-        if ok {
-            if let Err(e) = b.hubs_connected() {
-                last = e;
-                continue;
-            }
-            let mut bp = b.bp;
-            for it in bp.items.iter_mut().filter(|i| i.kind == Kind::Machine) {
-                it.first_setting = plan
-                    .groups
-                    .get(it.group)
-                    .and_then(|g| g.lines.get(it.line))
-                    .and_then(|l| l.stages.get(it.stage))
-                    .filter(|s| s.def == it.def)
-                    .and_then(|s| s.first_setting);
-            }
-            if b.missed_taps == 0 {
-                return Ok(bp);
-            }
-            if partial.as_ref().is_none_or(|p| b.missed_taps < p.0) {
-                partial = Some((b.missed_taps, bp));
-            }
-        }
+                .map(|l| l.stages.iter().map(|s| s.count).sum::<usize>())
+                .sum::<usize>(),
+        )
+    });
+    if (if a < 12 { a } else { a / 3 }) % 2 == 1 {
+        order.reverse();
     }
-    partial.map(|p| p.1).ok_or(last)
+    // groups feeding the assembly bank go first and together, so both feeds find it
+    if let Some(asm) = &plan.assembly {
+        let feeds = [asm.metal.0, asm.plastic.0];
+        order.sort_by_key(|g| !feeds.contains(g));
+    }
+    // then the groups that feed the tool forge, so its free ports stay reachable
+    let taps = |g: usize| {
+        plan.groups[g]
+            .lines
+            .iter()
+            .any(|l| l.forge_tap || !l.mid_taps.is_empty())
+            || plan
+                .assembly
+                .as_ref()
+                .is_some_and(|a| a.forge_tap && (a.metal.0 == g || a.plastic.0 == g))
+    };
+    let asm_g: Vec<usize> = plan
+        .assembly
+        .as_ref()
+        .map(|a| vec![a.metal.0, a.plastic.0])
+        .unwrap_or_default();
+    order.sort_by_key(|&g| (!asm_g.contains(&g), !taps(g)));
+    // refineries need no deck edge: they take what is left
+    order.sort_by_key(|&g| plan.groups[g].source != super::plan::Source::Cranes);
+    for g in order {
+        b.build_group(plan, g, &pos)?;
+    }
+    b.hubs_connected()?;
+    let mut bp = b.bp;
+    for it in bp.items.iter_mut().filter(|i| i.kind == Kind::Machine) {
+        it.first_setting = plan
+            .groups
+            .get(it.group)
+            .and_then(|g| g.lines.get(it.line))
+            .and_then(|l| l.stages.get(it.stage))
+            .filter(|s| s.def == it.def)
+            .and_then(|s| s.first_setting);
+    }
+    Ok((b.missed_taps, bp))
 }
 
 /// Category display name (spoiler-free: these three are always visible once the factory is).

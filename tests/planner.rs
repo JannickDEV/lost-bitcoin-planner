@@ -619,6 +619,7 @@ fn goal_objectives_are_valid_and_spoiler_free() {
         let mut o = goal_opts(obj);
         if obj == Objective::Forge {
             o.constraints.goals.refineries = 1;
+            o.constraints.goals.refinery_auto = false;
         }
         let sol = solver::solve(&d, &st, &o).unwrap();
         assert!(sol.violations.is_empty(), "{obj:?}: {:?}", sol.violations);
@@ -742,4 +743,70 @@ fn forge_stage_filled_under_old_needs_is_ready() {
     let sol = solver::solve(&d, &st, &goal_opts(Objective::Forge)).unwrap();
     assert!(sol.violations.is_empty(), "{:?}", sol.violations);
     assert!(sol.eval.forge_took.iter().sum::<f64>() < 1e-9);
+}
+
+// ------------------------------------------------------------------------ drones + refineries
+
+#[test]
+fn drone_upgrades_raise_planned_income() {
+    let d = data();
+    let mut st = late(&d);
+    st.drone_rate_measured = None;
+    let base = assert_valid(&d, &st, Objective::Coins);
+    buy(&d, &mut st, "robot_speed", 3);
+    buy(&d, &mut st, "robot_capacity", 1);
+    let up = assert_valid(&d, &st, Objective::Coins);
+    assert!(up.drone_rate > base.drone_rate * 2.0);
+    assert!(up.eval.drone_loads > base.eval.drone_loads * 1.5);
+    assert!(up.eval.income > base.eval.income * 1.1);
+}
+
+#[test]
+fn upgrades_that_do_not_matter_have_no_payback() {
+    let d = data();
+    let mut st = late(&d);
+    buy(&d, &mut st, "backpack", 1);
+    let mut o = quick_opts(Objective::Coins);
+    o.constraints.budget = Some(60_000.0);
+    let sol = solver::solve(&d, &st, &o).unwrap();
+    assert!(!sol.upgrades.is_empty());
+    assert!(
+        sol.upgrades.iter().all(|u| u.id != "backpack"),
+        "an upgrade that does not touch the factory gets credit"
+    );
+}
+
+#[test]
+fn refineries_are_suggested_within_the_drum_supply() {
+    use planner::solver::RefineryLimit;
+    let d = data();
+    let st = machines(&d);
+    let solve = |drums: Option<f64>| {
+        let mut o = goal_opts(Objective::Coins);
+        o.constraints.goals.drums_per_hour = drums;
+        let s = solver::solve(&d, &st, &o).unwrap();
+        assert!(s.violations.is_empty(), "{:?}", s.violations);
+        s
+    };
+    let none = solve(None);
+    let a = none.refinery.as_ref().unwrap();
+    assert_eq!((a.count, a.limit), (0, RefineryLimit::NoDrums));
+    assert!(!a.supply.automatic);
+
+    let one = solve(Some(a.drums_each * 1.5));
+    let b = one.refinery.as_ref().unwrap();
+    assert!(b.count <= 1 && one.plan.extras.refineries == b.count);
+    assert!(one.plan.extras.drums_per_hour <= a.drums_each * 1.5 + 1e-9);
+
+    let many = solve(Some(1000.0));
+    let c = many.refinery.as_ref().unwrap();
+    assert!(c.count >= 1, "refineries pay off with plenty of drums");
+    assert_eq!(many.plan.extras.refineries, c.count);
+    assert!(many.eval.income > none.eval.income);
+    let best = c
+        .steps
+        .iter()
+        .filter_map(|s| s.income)
+        .fold(0.0f64, f64::max);
+    assert!(many.eval.income > best * 0.99, "the best number is chosen");
 }

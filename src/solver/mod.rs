@@ -45,7 +45,7 @@ impl Default for Options {
             filter_hit: 1.0,
             upgrade_roi: true,
             show_available: true,
-            layout_attempts: 12,
+            layout_attempts: 48,
         }
     }
 }
@@ -94,6 +94,8 @@ pub struct Solution {
     pub explanation: Vec<String>,
     pub candidates: Vec<Candidate>,
     pub upgrades: Vec<UpgradeRoi>,
+    /// Suggested number of refineries (None when the number is fixed or they are locked).
+    pub refinery: Option<RefineryAdvice>,
     pub drones_total: i32,
     pub drone_rate: f64,
     pub drone_rate_measured: bool,
@@ -188,32 +190,62 @@ pub fn deck_for(data: &GameData, prog: &Progression, st: &PlayerState) -> Deck {
     Deck::new(data, prog.open_zones(&stats), st.deck_north_first)
 }
 
-pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solution, String> {
-    let prog = Progression::new(data);
-    let stats = prog.stats(st);
-    if !prog.has_factory(&stats) {
-        return Err("the factory is not unlocked yet".into());
+/// What decides whether and how a plan can be laid out.
+fn shape(p: &Plan) -> String {
+    use std::fmt::Write;
+    let mut s = format!("{}/{}", p.cranes.len(), p.extras.forge_covered);
+    for g in &p.groups {
+        let _ = write!(s, "|{}:{:?}:{:?}", g.cranes.len(), g.filter, g.source);
+        for l in &g.lines {
+            let n: Vec<usize> = l.stages.iter().map(|s| s.count).collect();
+            let _ = write!(
+                s,
+                ";{}{n:?}{:?}{}{:?}",
+                l.cat, l.sink, l.forge_tap, l.mid_taps
+            );
+        }
     }
-    let settings = prog.factory_settings(&stats);
-    let mut ctx = Ctx::new(data, &prog, st);
-    ctx.rates.mix = opt.mix;
-    ctx.rates.filter_hit = opt.filter_hit;
-    let deck = Deck::new(data, ctx.rates.open_zones, st.deck_north_first);
+    if let Some(a) = &p.assembly {
+        let _ = write!(
+            s,
+            "|a{}{:?}{:?}{}",
+            a.count, a.metal, a.plastic, a.forge_tap
+        );
+    }
+    s
+}
+
+type Placed = (Plan, Blueprint, Eval, f64);
+
+/// Lay out and simulate the first plans of a ranking; the best measured one wins.
+#[allow(clippy::too_many_arguments)]
+fn place_best(
+    data: &GameData,
+    ctx: &Ctx,
+    deck: &Deck,
+    settings: crate::progression::FactorySettings,
+    st: &PlayerState,
+    opt: &Options,
+    plans: &[Plan],
+    score: &Score,
+    tries: usize,
+    cands: &mut Vec<Candidate>,
+) -> Option<Placed> {
     let cons = &opt.constraints;
-    let plans = plan::enumerate(&ctx, cons);
-    if plans.is_empty() {
-        return Err("no plan satisfies the constraints (budget / machine count)".into());
-    }
-    let score = Score::new(&ctx, cons, &plans);
-    let mut best: Option<(Plan, Blueprint, Eval, f64)> = None;
-    let mut cands = Vec::new();
+    let mut best: Option<Placed> = None;
     let (mut tried, mut failed) = (0, 0);
     let mut seen = std::collections::HashSet::new();
+    let mut shapes = std::collections::HashSet::new();
     for p in plans.iter() {
-        if tried >= opt.candidates.max(1) || failed >= opt.candidates.max(1) * 3 {
+        if tried >= tries.max(1) || failed >= tries.max(1) * 3 {
             break;
         }
         if !seen.insert(p.label.clone()) {
+            continue;
+        }
+        // plans of the same shape (say, with another print job) get the same layout, and the
+        // better ranked one was already tried
+        if !shapes.insert(shape(p)) {
             continue;
         }
         let mut p = p.clone();
@@ -221,7 +253,8 @@ pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solutio
         let mut result = None;
         // refine machine counts until the simulation shows no capacity shortfall
         for _round in 0..4 {
-            let bp = match layout::layout(data, &deck, &p, opt.layout_attempts) {
+            let limit = cons.budget.map(|b| (b, st.price_percent));
+            let bp = match layout::layout(data, deck, &p, opt.layout_attempts, limit) {
                 Ok(b) => b,
                 Err(e) => {
                     note = format!("layout failed: {e}");
@@ -229,13 +262,7 @@ pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solutio
                 }
             };
             let cost = bp.cost(data, st.price_percent, true);
-            if let Some(b) = cons.budget {
-                if cost > b + 1e-6 {
-                    note = "over budget after layout".into();
-                    break;
-                }
-            }
-            let ev = match validate::evaluate(data, &deck, settings, &ctx.rates, &bp, opt.sim) {
+            let ev = match validate::evaluate(data, deck, settings, &ctx.rates, &bp, opt.sim) {
                 Ok(e) => e,
                 Err(e) => {
                     note = format!("simulation failed: {e}");
@@ -278,7 +305,7 @@ pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solutio
                 let better = match &best {
                     None => true,
                     Some((bp_, _, be, bc)) => {
-                        measured_key(&score, &p, &ev, cost) > measured_key(&score, bp_, be, *bc)
+                        measured_key(score, &p, &ev, cost) > measured_key(score, bp_, be, *bc)
                     }
                 };
                 if better {
@@ -298,6 +325,187 @@ pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solutio
             }
         }
     }
+    best
+}
+
+/// One step of the refinery suggestion: the best factory found with this many refineries.
+#[derive(Debug, Clone, Serialize)]
+pub struct RefineryStep {
+    pub count: usize,
+    /// Simulated coins per second of the whole factory (None = nothing that fits).
+    pub income: Option<f64>,
+    pub cost: f64,
+    pub drums_per_hour: f64,
+}
+
+/// Why the suggestion stops at its number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum RefineryLimit {
+    /// No drums at all.
+    NoDrums,
+    /// The drums do not last for another one.
+    Drums,
+    /// Another one does not fit on the deck or into the budget.
+    Room,
+    /// Another one does not improve the plan.
+    NoGain,
+    /// The most the planner tries.
+    Most,
+}
+
+/// How many refineries to build, and how that was decided.
+#[derive(Debug, Clone, Serialize)]
+pub struct RefineryAdvice {
+    pub count: usize,
+    pub steps: Vec<RefineryStep>,
+    pub limit: RefineryLimit,
+    pub supply: goals::DrumSupply,
+    pub drums_each: f64,
+    /// Calculated income and cost of one refinery with its own line.
+    pub income_each: f64,
+    pub cost_each: f64,
+}
+
+/// Most refineries the suggestion tries.
+pub const MAX_REFINERIES: usize = 12;
+
+/// Add refineries one at a time. For every number the planner places the best plans again, so a
+/// refinery competes with the crane lines for room and money, and it counts only if the simulated
+/// factory gets better for the chosen objective. The search ends when the drums run out or two
+/// numbers in a row bring nothing.
+fn suggest_refineries(
+    ctx: &Ctx,
+    cons: &Constraints,
+    score: &mut Score,
+    best: &mut Option<Placed>,
+    cands: &mut Vec<Candidate>,
+    place: &dyn Fn(&[Plan], &Score, usize, &mut Vec<Candidate>) -> Option<Placed>,
+) -> RefineryAdvice {
+    let mode = cons.goals.refinery_mode;
+    let supply = match cons.goals.drums_per_hour {
+        Some(d) => goals::DrumSupply {
+            per_hour: d.max(0.0),
+            given: true,
+            ..ctx.rates.drums
+        },
+        None => ctx.rates.drums,
+    };
+    let setting = if mode == plan::RefineryMode::Fuel {
+        1
+    } else {
+        0
+    };
+    let drums_each = plan::drums_per_refinery(ctx, setting);
+    let (income_each, cost_each) = plan::refinery_candidates(ctx, mode, 1)
+        .first()
+        .and_then(|o| plan::refinery_value(ctx, o))
+        .unwrap_or((0.0, 0.0));
+    let step = |count: usize, b: Option<&Placed>| RefineryStep {
+        count,
+        income: b.map(|b| b.2.income),
+        cost: b.map(|b| b.3).unwrap_or(0.0),
+        drums_per_hour: count as f64 * drums_each,
+    };
+    let mut advice = RefineryAdvice {
+        count: 0,
+        steps: vec![step(0, best.as_ref())],
+        limit: RefineryLimit::Most,
+        supply,
+        drums_each,
+        income_each,
+        cost_each,
+    };
+    let by_drums = (supply.per_hour / drums_each + 1e-6).floor() as usize;
+    let most = by_drums.min(MAX_REFINERIES);
+    if most == 0 {
+        advice.limit = if supply.per_hour > 0.0 {
+            RefineryLimit::Drums
+        } else {
+            RefineryLimit::NoDrums
+        };
+        return advice;
+    }
+    let mut misses = 0;
+    for n in 1..=most {
+        let opts: Vec<_> = plan::refinery_candidates(ctx, mode, n)
+            .into_iter()
+            .map(Some)
+            .collect();
+        let plans = plan::enumerate_with(ctx, cons, &opts);
+        // one scale for all numbers of refineries
+        score.include(&plans);
+        let found = place(&plans, score, 3, cands);
+        advice.steps.push(step(n, found.as_ref()));
+        let better = match (&found, &*best) {
+            (Some(f), Some(b)) => {
+                let key = |x: &Placed| measured_key(score, &x.0, &x.2, x.3);
+                let more_coins = score.objective != Objective::Coins
+                    || f.2.income > b.2.income * (1.0 + MIN_GAIN);
+                key(f) > key(b) && more_coins
+            }
+            (Some(_), None) => true,
+            _ => false,
+        };
+        if better {
+            *best = found;
+            advice.count = n;
+            misses = 0;
+        } else {
+            advice.limit = if found.is_none() {
+                RefineryLimit::Room
+            } else {
+                RefineryLimit::NoGain
+            };
+            misses += 1;
+            if misses == 2 {
+                return advice;
+            }
+        }
+    }
+    if advice.count == most {
+        advice.limit = if by_drums <= MAX_REFINERIES {
+            RefineryLimit::Drums
+        } else {
+            RefineryLimit::Most
+        };
+    }
+    advice
+}
+
+/// Share of income another refinery must add to count (less is measurement noise).
+const MIN_GAIN: f64 = 0.002;
+
+pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solution, String> {
+    let prog = Progression::new(data);
+    let stats = prog.stats(st);
+    if !prog.has_factory(&stats) {
+        return Err("the factory is not unlocked yet".into());
+    }
+    let settings = prog.factory_settings(&stats);
+    let mut ctx = Ctx::new(data, &prog, st);
+    ctx.rates.mix = opt.mix;
+    ctx.rates.filter_hit = opt.filter_hit;
+    let deck = Deck::new(data, ctx.rates.open_zones, st.deck_north_first);
+    let cons = &opt.constraints;
+    let plans = plan::enumerate(&ctx, cons);
+    if plans.is_empty() {
+        return Err("no plan satisfies the constraints (budget / machine count)".into());
+    }
+    let mut score = Score::new(&ctx, cons, &plans);
+    let mut cands = Vec::new();
+    let place = |plans: &[Plan], score: &Score, tries: usize, cands: &mut Vec<Candidate>| {
+        place_best(
+            data, &ctx, &deck, settings, st, opt, plans, score, tries, cands,
+        )
+    };
+    let mut best = place(&plans, &score, opt.candidates, &mut cands);
+    let refinery = if ctx.has("refinery") && cons.goals.refinery_auto {
+        Some(suggest_refineries(
+            &ctx, cons, &mut score, &mut best, &mut cands, &place,
+        ))
+    } else {
+        None
+    };
     let (mut plan, bp, eval, cost) = best.ok_or_else(|| {
         format!(
             "no candidate could be laid out: {}",
@@ -320,14 +528,32 @@ pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solutio
         ctx.rates.max_cranes.max(cons.fixed_cranes.len()),
     );
     let upgrades = if opt.upgrade_roi {
-        // compare calculated with calculated: the best plan now against the best one after buying
-        upgrade_roi(data, st, opt, plan::long_run_income(&plans[0]))
+        // compare like with like: both plans calculated, both without a budget
+        let mut free = cons.clone();
+        free.budget = None;
+        let now = plan::enumerate(&ctx, &free);
+        upgrade_roi(
+            data,
+            st,
+            opt,
+            now.first().map_or(0.0, plan::long_run_income),
+        )
     } else {
         vec![]
     };
     let tradeoff = tradeoff(&score, &plan, &eval);
     let explanation = explain::explain(
-        data, &ctx, &plan, &bp, &eval, cost, cons, &cands, &upgrades, &tradeoff,
+        data,
+        &ctx,
+        &plan,
+        &bp,
+        &eval,
+        cost,
+        cons,
+        &cands,
+        &upgrades,
+        &tradeoff,
+        refinery.as_ref(),
     );
     Ok(Solution {
         objective: cons.objective,
@@ -341,6 +567,7 @@ pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solutio
         explanation,
         candidates: cands,
         upgrades,
+        refinery,
         drones_total: ctx.rates.drones.total,
         drone_rate: ctx.rates.drones.per_drone,
         drone_rate_measured: ctx.rates.drones.measured,
