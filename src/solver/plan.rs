@@ -838,6 +838,7 @@ pub fn assign_drones(
     n_plastic: usize,
     term_m: (usize, i32),
     term_p: (usize, i32),
+    limit: i32,
 ) -> Vec<i32> {
     let r = &ctx.rates;
     let v = load_values(ctx, term_m, term_p);
@@ -855,7 +856,7 @@ pub fn assign_drones(
         }
     };
     let mut d = vec![0i32; n];
-    for _ in 0..r.drones.total.max(0) {
+    for _ in 0..r.drones.total.min(limit).max(0) {
         let best = (0..n)
             .filter(|&i| d[i] < r.drones.per_crane_cap)
             .map(|i| (i, r.drone_flow(d[i] + 1) - r.drone_flow(d[i])))
@@ -913,17 +914,30 @@ pub fn enumerate_with(
         for &(nm, np) in &assigns {
             for &(sm, jm) in &term_m {
                 for &(sp, jp) in &term_p {
-                    let drones = assign_drones(ctx, n, nm, np, (sm, jm), (sp, jp));
-                    let base = match build_plan(ctx, cons, n, &drones, nm, np, (sm, jm), (sp, jp)) {
-                        Some(p) => p,
-                        None => continue,
-                    };
-                    for &asm in &asm_opts {
-                        for &ro in ref_opts {
-                            if let Some(p) = finalize(ctx, cons, base.clone(), asm, ro) {
-                                plans.push(p);
+                    // with a budget, a factory for all the drones' loads may not be affordable:
+                    // then take drones off (the least valuable first) until one fits
+                    let mut limit = r.drones.total.max(0);
+                    loop {
+                        let drones = assign_drones(ctx, n, nm, np, (sm, jm), (sp, jp), limit);
+                        let used: i32 = drones.iter().sum();
+                        let Some(base) =
+                            build_plan(ctx, cons, n, &drones, nm, np, (sm, jm), (sp, jp))
+                        else {
+                            break;
+                        };
+                        let mut fits = false;
+                        for &asm in &asm_opts {
+                            for &ro in ref_opts {
+                                if let Some(p) = finalize(ctx, cons, base.clone(), asm, ro) {
+                                    fits |= cons.budget.is_none_or(|b| p.cost <= b + 1e-6);
+                                    plans.push(p);
+                                }
                             }
                         }
+                        if fits || used == 0 {
+                            break;
+                        }
+                        limit = used - 1;
                     }
                 }
             }

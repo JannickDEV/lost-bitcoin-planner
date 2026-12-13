@@ -137,13 +137,26 @@ struct Args {
     /// Print the spoiler-safe machine guide for the current progress and exit.
     #[arg(long)]
     guide: bool,
+    /// Do not buy upgrades as part of the plan (spend the whole budget on buildings).
+    #[arg(long)]
+    no_upgrades: bool,
+    /// Write the plan into the save: refund the old buildings, buy the planned upgrades and place
+    /// the new factory. The game must be closed; the save is backed up first.
+    #[arg(long)]
+    write_save: bool,
+    /// Put back the save as it was before the last --write-save, then exit.
+    #[arg(long)]
+    restore_backup: bool,
 }
 
-fn load_state(
-    data: &GameData,
-    args: &Args,
-) -> Result<(PlayerState, Option<planner::save::SaveData>)> {
-    let path = if let Some(p) = &args.save {
+type Loaded = (
+    PlayerState,
+    Option<planner::save::SaveData>,
+    Option<PathBuf>,
+);
+
+fn save_path(args: &Args) -> Result<Option<PathBuf>> {
+    Ok(if let Some(p) = &args.save {
         Some(p.clone())
     } else if args.auto_save {
         Some(
@@ -154,10 +167,14 @@ fn load_state(
         )
     } else {
         None
-    };
-    let (mut st, save) = match path {
+    })
+}
+
+fn load_state(data: &GameData, args: &Args) -> Result<Loaded> {
+    let path = save_path(args)?;
+    let (mut st, save) = match &path {
         Some(p) => {
-            let s = planner::save::read_save(&p)?;
+            let s = planner::save::read_save(p)?;
             (planner::save::player_state(data, &s), Some(s))
         }
         None => (PlayerState::default(), None),
@@ -171,7 +188,7 @@ fn load_state(
     if let Some(d) = args.drone_depth {
         st.drone_trip.depth = d.max(0.0);
     }
-    Ok((st, save))
+    Ok((st, save, path))
 }
 
 fn parse_mix(txt: &str) -> Result<planner::solver::plan::Mix> {
@@ -295,7 +312,16 @@ fn main() -> Result<()> {
             objective_and_goals(&args)?,
         );
     }
-    let (st, save) = load_state(&data, &args)?;
+    if args.restore_backup {
+        let p = save_path(&args)?.context("--restore-backup needs --save or --auto-save")?;
+        let b = planner::save::write::restore_latest(&p)?;
+        println!("Restored {} from {}", p.display(), b.display());
+        return Ok(());
+    }
+    let (st, save, path) = load_state(&data, &args)?;
+    if args.write_save && (path.is_none() || args.state.is_some()) {
+        bail!("--write-save needs --save or --auto-save (and no --state)");
+    }
     if let Some(p) = &args.export_state {
         std::fs::write(p, serde_json::to_string_pretty(&st)?)?;
         println!("Progress written to {}", p.display());
@@ -327,6 +353,7 @@ fn main() -> Result<()> {
     opt.filter_hit = args.filter_hit.clamp(0.05, 1.0);
     opt.candidates = args.candidates.max(1);
     opt.show_available = !args.hide_available;
+    opt.buy_upgrades = !args.no_upgrades;
     (opt.constraints.objective, opt.constraints.goals) = objective_and_goals(&args)?;
     opt.constraints.max_machines = args.machines;
     opt.constraints.crane_count = args.cranes;
@@ -418,7 +445,7 @@ fn main() -> Result<()> {
 
     let t0 = std::time::Instant::now();
     let sol = solver::solve(&data, &st, &opt).map_err(anyhow::Error::msg)?;
-    let deck = solver::deck_for(&data, &prog, &st);
+    let deck = solver::deck_for(&data, &prog, &sol.state(&st));
     println!("{}", planner::report::ascii(&data, &deck, &sol.blueprint));
     for line in &sol.explanation {
         println!("{line}");
@@ -446,10 +473,23 @@ fn main() -> Result<()> {
             );
         }
     }
+    if !sol.roadmap.is_empty() {
+        println!("Roadmap (calculated; rebuild the factory at each step):");
+        for line in solver::explain::roadmap(&sol.roadmap) {
+            println!("  {line}");
+        }
+    }
     println!("Solved in {:.1} s.", t0.elapsed().as_secs_f64());
     if let Some(p) = &args.json {
         std::fs::write(p, planner::report::json(&data, &sol))?;
         println!("Blueprint written to {}", p.display());
+    }
+    if args.write_save {
+        let p = path.expect("checked above");
+        let r = planner::save::write::apply(&data, &p, &sol)?;
+        for line in planner::report::write_report(&r) {
+            println!("{line}");
+        }
     }
     Ok(())
 }

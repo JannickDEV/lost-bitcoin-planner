@@ -122,6 +122,10 @@ struct App {
     pan: Vec2,
     animate: bool,
     open_current: bool,
+    buy_upgrades: bool,
+    roadmap: bool,
+    /// The "Write to save" confirmation is open.
+    confirm_write: bool,
 }
 
 impl App {
@@ -158,6 +162,9 @@ impl App {
             pan: Vec2::ZERO,
             animate: true,
             open_current: false,
+            buy_upgrades: true,
+            roadmap: true,
+            confirm_write: false,
         }
     }
 
@@ -205,6 +212,14 @@ impl App {
         }
     }
 
+    /// Reloads the save after writing it, keeping the plan on screen.
+    fn load_save_keep_plan(&mut self) {
+        let sol = self.solution.take();
+        self.load_save();
+        self.solution = sol;
+        self.current = None;
+    }
+
     fn options(&self) -> Options {
         let mut o = Options::default();
         o.constraints.objective = self.objective;
@@ -236,6 +251,8 @@ impl App {
         }
         o.filter_hit = self.filter_hit;
         o.show_available = self.show_available;
+        o.buy_upgrades = self.buy_upgrades;
+        o.roadmap = self.roadmap;
         o.sim.fps = self.fps;
         o
     }
@@ -250,6 +267,7 @@ impl App {
             let _ = tx.send(Job::Solved(r));
         });
         self.busy = Some(rx);
+        self.confirm_write = false;
         self.status = "Solving: laying out and simulating candidates...".into();
         self.view = View::Plan;
     }
@@ -824,6 +842,16 @@ impl App {
                 self.existing.is_some(),
                 egui::Checkbox::new(&mut self.keep_cranes, "Keep existing cranes in place"),
             );
+            ui.checkbox(&mut self.buy_upgrades, "Buy upgrades when they pay")
+                .on_hover_text(
+                    "Coins spent on an upgrade are coins not spent on buildings. With this on, the \
+                     planner buys the levels that leave the best factory for your budget. Only \
+                     upgrades you can see, and only ones that change numbers, never content.",
+                );
+            ui.checkbox(&mut self.roadmap, "Roadmap: what to save for next")
+                .on_hover_text(
+                    "With Max coins: the upgrades and factory growth to save for, in order.",
+                );
             if prog.crane_filter_available(&stats) {
                 ui.add(
                     egui::Slider::new(&mut self.filter_hit, 0.3..=1.0)
@@ -1080,6 +1108,14 @@ impl App {
                 };
                 kpis(ui, &sol.eval, tw, Some(sol.cost), sol.budget);
                 goal_kpis(ui, &self.data, sol, tw);
+                if let Some(sh) = &sol.shopping {
+                    ui.add_space(8.0);
+                    theme::card(ui, |ui| shopping_ui(ui, sh, sol.cost));
+                }
+                if !sol.roadmap.is_empty() {
+                    ui.add_space(8.0);
+                    theme::card(ui, |ui| roadmap_ui(ui, &sol.roadmap));
+                }
                 if !sol.tradeoff.is_empty() {
                     ui.add_space(8.0);
                     theme::card(ui, |ui| tradeoff_ui(ui, sol));
@@ -1227,6 +1263,113 @@ impl App {
                     }
                 });
                 ui.add_space(8.0);
+                let mut written: Option<Result<crate::save::write::WriteReport, String>> = None;
+                let mut undone: Option<Result<PathBuf, String>> = None;
+                theme::card(ui, |ui| {
+                    theme::section(ui, "Build it in your save");
+                    let path = PathBuf::from(self.save_path.trim());
+                    let loaded = self.existing.is_some() && path.is_file();
+                    if !loaded {
+                        ui.label(
+                            RichText::new("Load a save to write this plan into it.")
+                                .color(theme::MUTED),
+                        );
+                        return;
+                    }
+                    ui.label(
+                        RichText::new(
+                            "Tears down the factory in the save (every building refunds what it \
+                             cost), buys the upgrades above and places this layout with its \
+                             settings and drones, paid from your coins. The save is backed up first.",
+                        )
+                        .size(12.0)
+                        .color(theme::MUTED),
+                    );
+                    ui.add_space(4.0);
+                    if !self.confirm_write {
+                        ui.horizontal(|ui| {
+                            if theme::primary(ui, "Write to save...", sol.violations.is_empty())
+                                .clicked()
+                            {
+                                self.confirm_write = true;
+                            }
+                            let has_backup = !crate::save::write::backups(&path).is_empty();
+                            if theme::secondary(ui, "Undo last write", has_backup).clicked() {
+                                undone = Some(
+                                    crate::save::write::restore_latest(&path)
+                                        .map_err(|e| format!("{e:#}")),
+                                );
+                            }
+                        });
+                    } else {
+                        let up = sol.shopping.as_ref().map_or(0.0, |s| s.spent);
+                        egui::Frame::NONE
+                            .fill(theme::alpha(theme::BTC, 18))
+                            .stroke(Stroke::new(1.0_f32, theme::alpha(theme::BTC, 120)))
+                            .corner_radius(CornerRadius::same(6))
+                            .inner_margin(Margin::same(10))
+                            .show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                ui.label(RichText::new("Write this plan into the save?").strong());
+                                ui.label(format!(
+                                    "Removes {} building(s) for {} back, places {} for {}{}.",
+                                    self.existing.as_ref().map_or(0, |b| b.items.len()),
+                                    thousands(self.refund),
+                                    sol.blueprint.items.iter().filter(|i| !i.fixed).count(),
+                                    thousands(sol.cost),
+                                    if up > 0.0 {
+                                        format!(" and buys upgrades for {}", thousands(up))
+                                    } else {
+                                        String::new()
+                                    }
+                                ));
+                                ui.label(
+                                    RichText::new(format!(
+                                        "Close Lost Bitcoin first. File: {}",
+                                        path.display()
+                                    ))
+                                    .size(11.5)
+                                    .color(theme::MUTED),
+                                );
+                                ui.horizontal(|ui| {
+                                    if theme::primary(ui, "Write it", true).clicked() {
+                                        written = Some(
+                                            crate::save::write::apply(&self.data, &path, sol)
+                                                .map_err(|e| format!("{e:#}")),
+                                        );
+                                    }
+                                    if theme::secondary(ui, "Cancel", true).clicked() {
+                                        self.confirm_write = false;
+                                    }
+                                });
+                            });
+                    }
+                });
+                if let Some(r) = written {
+                    self.confirm_write = false;
+                    match r {
+                        Ok(rep) => {
+                            self.status = crate::report::write_report(&rep).join(" ");
+                            self.error.clear();
+                            self.load_save_keep_plan();
+                        }
+                        Err(e) => self.error = e,
+                    }
+                }
+                if let Some(r) = undone {
+                    match r {
+                        Ok(b) => {
+                            self.status = format!("Save restored from {}", b.display());
+                            self.error.clear();
+                            self.load_save_keep_plan();
+                        }
+                        Err(e) => self.error = e,
+                    }
+                }
+                let Some(sol) = &self.solution else {
+                    return;
+                };
+                ui.add_space(8.0);
                 theme::card(ui, |ui| {
                     theme::section(ui, "Export");
                     ui.horizontal(|ui| {
@@ -1244,7 +1387,7 @@ impl App {
                     });
                     if ui.button("Copy ASCII diagram").clicked() {
                         let prog = Progression::new(&self.data);
-                        let deck = solver::deck_for(&self.data, &prog, &self.st);
+                        let deck = solver::deck_for(&self.data, &prog, &sol.state(&self.st));
                         ui.ctx()
                             .copy_text(crate::report::ascii(&self.data, &deck, &sol.blueprint));
                         self.status = "ASCII diagram copied to the clipboard.".into();
@@ -1258,7 +1401,11 @@ impl App {
 
     fn canvas(&mut self, ui: &mut egui::Ui) {
         let prog = Progression::new(&self.data);
-        let deck = solver::deck_for(&self.data, &prog, &self.st);
+        let planned = match (&self.view, &self.solution) {
+            (View::Plan, Some(sol)) => sol.state(&self.st),
+            _ => self.st.clone(),
+        };
+        let deck = solver::deck_for(&self.data, &prog, &planned);
         let full = ui.max_rect();
         let resp = ui.allocate_rect(full, Sense::click_and_drag());
 
@@ -2454,4 +2601,84 @@ impl eframe::App for App {
                 }
             });
     }
+}
+
+fn shopping_ui(ui: &mut egui::Ui, sh: &crate::solver::shop::Shopping, build: f64) {
+    theme::section(ui, "Buy first");
+    egui::Grid::new("shop")
+        .num_columns(3)
+        .spacing([12.0, 5.0])
+        .striped(true)
+        .show(ui, |ui| {
+            for h in ["Upgrade", "Level", "Cost"] {
+                ui.label(RichText::new(h).size(11.0).color(theme::FAINT));
+            }
+            ui.end_row();
+            for p in &sh.purchases {
+                ui.label(RichText::new(&p.name).color(theme::BTC));
+                ui.label(p.level.to_string());
+                ui.label(thousands(p.cost));
+                ui.end_row();
+            }
+        });
+    ui.add_space(4.0);
+    ui.label(
+        RichText::new(format!(
+            "{} on upgrades, {} on buildings. Calculated {} {} instead of {} if all of it went into buildings.",
+            thousands(sh.spent),
+            thousands(build),
+            fmt_measure(sh.after),
+            sh.unit,
+            fmt_measure(sh.before)
+        ))
+        .size(12.0)
+        .color(theme::MUTED),
+    );
+}
+
+fn fmt_measure(v: f64) -> String {
+    if v.abs() >= 100.0 {
+        thousands(v)
+    } else {
+        format!("{v:.2}")
+    }
+}
+
+fn roadmap_ui(ui: &mut egui::Ui, steps: &[crate::solver::shop::RoadStep]) {
+    theme::section(ui, "Roadmap");
+    ui.label(
+        RichText::new(
+            "What to save for next. Each step adds the most income per coin; rebuild (or write) \
+             the factory after each one. Calculated from your current income.",
+        )
+        .size(11.5)
+        .color(theme::MUTED),
+    );
+    ui.add_space(4.0);
+    egui::Grid::new("roadmap")
+        .num_columns(4)
+        .spacing([12.0, 5.0])
+        .striped(true)
+        .show(ui, |ui| {
+            for h in ["Step", "Save", "After", "Coins/min"] {
+                ui.label(RichText::new(h).size(11.0).color(theme::FAINT));
+            }
+            ui.end_row();
+            let mut t = 0.0;
+            for r in steps {
+                t += r.wait_seconds;
+                let what = match &r.purchase {
+                    Some(p) if r.cost > p.cost + 0.5 => {
+                        format!("{} {} + factory", p.name, p.level)
+                    }
+                    Some(p) => format!("{} {}", p.name, p.level),
+                    None => format!("Factory to {}", thousands(r.factory_budget)),
+                };
+                ui.label(RichText::new(what).color(theme::TEXT));
+                ui.label(thousands(r.cost));
+                ui.label(crate::solver::explain::fmt_secs(t));
+                ui.label(RichText::new(thousands(r.income * 60.0)).color(theme::OK));
+                ui.end_row();
+            }
+        });
 }

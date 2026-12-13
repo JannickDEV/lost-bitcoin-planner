@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-13
+
+### Added
+- **Write to save**: the planner builds the factory for you. With the game closed, it backs up
+  the save, demolishes the old buildings for their full refund, buys the planned upgrades and
+  places the new layout with every crane filter, drone, sorter and machine setting. The rest of
+  the file stays byte for byte as the game wrote it. **Undo last write** restores the backup
+  (`--write-save`, `--restore-backup`).
+- **Buy first**: upgrades are planned together with the factory. The planner tries the next
+  levels of your upgrades and buys those that leave a better factory for the same coins, for
+  example a drone load level instead of a few more machines. Only upgrades that change numbers
+  are bought, never ones that unlock something (`--no-upgrades` to turn it off).
+- **Roadmap** (Max coins): the upgrades and factory sizes to save for next, in order, with the
+  time each takes at your income.
+- With a tight budget, plans may leave drones off the cranes when the machines for all their
+  loads would not fit, instead of choosing a smaller factory.
+
+### Changed
+- Drone flights are calibrated to the game: two planner-built factories run in the game showed
+  that flights take 1.75 times the straight path. The calculated drone rate was about 1.6 times
+  too high before. With the rates the game measured, the planner's simulation matched the
+  game's income to within 0.5 % and 2.3 %.
+
 ## [0.4.0] - 2026-12-10
 
 ### Added
@@ -101,6 +124,8 @@ First public release.
 - Desktop GUI with a zoomable blueprint of the deck, animated belts and load colours.
 - Command-line mode with an ASCII map and JSON blueprint export.
 
+[0.5.0]: https://github.com/JannickDEV/lost-bitcoin-planner/releases/tag/v0.5.0
+[0.4.0]: https://github.com/JannickDEV/lost-bitcoin-planner/releases/tag/v0.4.0
 [0.3.0]: https://github.com/JannickDEV/lost-bitcoin-planner/releases/tag/v0.3.0
 [0.2.1]: https://github.com/JannickDEV/lost-bitcoin-planner/releases/tag/v0.2.1
 [0.2.0]: https://github.com/JannickDEV/lost-bitcoin-planner/releases/tag/v0.2.0

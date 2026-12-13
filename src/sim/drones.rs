@@ -19,7 +19,12 @@
 //! * speed `v = stat 29 * h` (and the saved world bonus), load `n = round(stat 30) * h` items;
 //! * a trip climbs to the cruise height 19.8, flies to the scrap, descends to 1.4 above it and
 //!   returns the same way: `L = 2 * distance + 2 * (19.8 - (surface + 1.4)) + 2`;
-//! * `T = L / v + 0.3 / h (load) + n * 0.4 / h (unload)`, so one drone brings `n / T` loads/s;
+//! * `T = F * L / v + 0.3 / h (load) + n * 0.4 / h (unload)`, so one drone brings `n / T` loads/s;
+//!   `F` = 1.75 is measured, not derived: in two runs of planner-built factories in the game
+//!   (6 cranes, 7 drones, 3 items per flight, one run with crane filters and one without) the
+//!   game measured 0.27 and 0.26 loads/s per drone where the straight path gives 0.42. The path
+//!   leaves out detours around cranes and hooks, speeding up and slowing down, and sites further
+//!   out than the nearest one;
 //! * the next drone in line flies 2.3 to the unloading spot before it can start.
 
 use serde::{Deserialize, Serialize};
@@ -82,7 +87,12 @@ pub struct DroneTrip {
     pub depth: f64,
     /// Speed bonus from the save that is not an upgrade.
     pub speed_factor: f64,
+    /// Measured flight time over the straight path's (see the module documentation).
+    pub flight_factor: f64,
 }
+
+/// `DroneTrip::flight_factor` measured in the game.
+pub const FLIGHT_FACTOR: f64 = 1.75;
 
 impl Default for DroneTrip {
     /// Drones take the nearest of 24 random spots within 20 m, which averages 7 to 8 m at the deck;
@@ -92,6 +102,7 @@ impl Default for DroneTrip {
             distance: 10.0,
             depth: 2.0,
             speed_factor: 1.0,
+            flight_factor: FLIGHT_FACTOR,
         }
     }
 }
@@ -119,7 +130,7 @@ impl DroneTrip {
         let way =
             2.0 * self.distance.max(0.0) + 2.0 * (CRUISE_HEIGHT - (surface + SITE_HOVER)) + 2.0;
         let unload = items * UNLOAD_SECONDS / h;
-        let seconds = way / v + LOAD_SECONDS / h + unload;
+        let seconds = way * self.flight_factor.max(1.0) / v + LOAD_SECONDS / h + unload;
         TripRate {
             items,
             seconds,
@@ -242,6 +253,7 @@ mod tests {
     fn trip_without_upgrades() {
         let t = DroneTrip {
             depth: 0.0,
+            flight_factor: 1.0,
             ..Default::default()
         }
         .rate(&stats(6.0, 1.0));
@@ -254,7 +266,8 @@ mod tests {
         let model = |s: &[f32], m| DroneModel::from_stats(s, 0, DroneTrip::default(), m);
         let (now, fast, big) = (stats(11.4, 3.0), stats(13.2, 3.0), stats(11.4, 5.0));
         let base = model(&now, None);
-        assert!(base.per_drone > 0.35 && base.per_drone < 0.5, "{base:?}");
+        // the game measured 0.26 to 0.27 per drone at these levels
+        assert!(base.per_drone > 0.25 && base.per_drone < 0.28, "{base:?}");
         assert!(model(&fast, None).per_drone > base.per_drone * 1.05);
         assert!(model(&big, None).per_drone > base.per_drone * 1.3);
         // a measured rate stays as it is and grows with further upgrades

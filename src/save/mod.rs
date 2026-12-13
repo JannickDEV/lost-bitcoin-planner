@@ -8,6 +8,8 @@ use anyhow::{bail, Context, Result};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
+pub mod write;
+
 pub const CURRENT_VERSION: i32 = 38;
 /// `Forge.asset` has 3 stages; "built" = stage >= stage count.
 pub const FORGE_STAGE_COUNT: i32 = 3;

@@ -173,6 +173,7 @@ fn solver_output_never_mentions_locked_things() {
             assert!(visible.contains(&u.id), "ROI lists hidden upgrade {}", u.id);
         }
         let mut text = sol.explanation.join("\n");
+        text.push_str(&solver::explain::roadmap(&sol.roadmap).join("\n"));
         text.push_str(&planner::report::json(&d, &sol));
         let deck = solver::deck_for(&d, &p, &st);
         text.push_str(&planner::report::ascii(&d, &deck, &sol.blueprint));
@@ -629,6 +630,7 @@ fn goal_objectives_are_valid_and_spoiler_free() {
         let refused: f64 = sol.eval.items.iter().map(|i| i.refused).sum();
         assert!(refused < 1e-9, "{obj:?}: a machine refused cargo");
         let mut text = sol.explanation.join("\n");
+        text.push_str(&solver::explain::roadmap(&sol.roadmap).join("\n"));
         text.push_str(&planner::report::json(&d, &sol));
         for name in hidden_names(&d, &st, true)
             .into_iter()
@@ -809,4 +811,113 @@ fn refineries_are_suggested_within_the_drum_supply() {
         .filter_map(|s| s.income)
         .fold(0.0f64, f64::max);
     assert!(many.eval.income > best * 0.99, "the best number is chosen");
+}
+
+// --------------------------------------------------------------------- shop + save writer
+
+#[test]
+fn upgrades_are_bought_when_they_leave_a_better_factory() {
+    let d = data();
+    let mut st = late(&d);
+    st.drone_rate_measured = None;
+    let p = Progression::new(&d);
+    let mut o = quick_opts(Objective::Coins);
+    o.constraints.budget = Some(400_000.0);
+    o.show_available = false;
+    let with = solver::solve(&d, &st, &o).unwrap();
+    o.buy_upgrades = false;
+    let without = solver::solve(&d, &st, &o).unwrap();
+    assert!(with.violations.is_empty(), "{:?}", with.violations);
+    let shop = with.shopping.as_ref().expect("nothing bought");
+    assert!(!shop.purchases.is_empty());
+    assert!(with.cost + shop.spent <= 400_000.0 + 1e-6);
+    // only upgrades the player already owns (Available to Unlock is hidden here)
+    for b in &shop.purchases {
+        assert_eq!(
+            p.visibility(&st, d.upgrade_index()[&b.id]),
+            Visibility::Owned
+        );
+    }
+    // never content the player has not unlocked
+    let after = with.state(&st);
+    assert_eq!(
+        p.usable_buildings(&st, &p.stats(&st)),
+        p.usable_buildings(&after, &p.stats(&after))
+    );
+    assert!(
+        with.eval.income > without.eval.income,
+        "{} vs {}",
+        with.eval.income,
+        without.eval.income
+    );
+    // the roadmap goes up
+    assert!(!with.roadmap.is_empty());
+    let mut last = 0.0;
+    for r in &with.roadmap {
+        assert!(r.income > last);
+        last = r.income;
+    }
+}
+
+/// A minimal v38 save with these upgrade levels and no buildings.
+fn minimal_save(st: &PlayerState, coins: f64) -> String {
+    let ups: Vec<serde_json::Value> = st
+        .levels
+        .iter()
+        .map(|(id, l)| serde_json::json!({"id": id, "level": l}))
+        .collect();
+    format!(
+        "{{\"wrecks\":[],\"version\":38,\"savedAt\":\"2026-12-13 12:00:00\",\"seed\":7,\"coins\":{coins},\"pricePercent\":100,\"deckOrder\":2,\"dronesParked\":0,\"upgrades\":{},\"lowered\":[],\"pieces\":[{{\"type\":\"x\",\"position\":{{\"x\":1.5,\"y\":2.25,\"z\":0.1}}}}],\"buildings\":[],\"factorySoldCoins\":12.5}}",
+        serde_json::to_string(&ups).unwrap()
+    )
+}
+
+#[test]
+fn plans_are_written_into_the_save_and_can_be_undone() {
+    use planner::save::{self, write};
+    let d = data();
+    let mut st = late(&d);
+    st.drone_rate_measured = None;
+    let dir = std::env::temp_dir().join(format!("lbp_write_test_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("save.json");
+    let original = minimal_save(&st, 400_000.0);
+    std::fs::write(&path, &original).unwrap();
+
+    let s = save::read_save(&path).unwrap();
+    let st = save::player_state(&d, &s);
+    let mut o = quick_opts(Objective::Coins);
+    o.constraints.budget = Some(s.coins);
+    o.show_available = false;
+    o.roadmap = false;
+    let sol = solver::solve(&d, &st, &o).unwrap();
+    let r = write::apply(&d, &path, &sol).unwrap();
+    let spent = sol.cost + sol.shopping.as_ref().map_or(0.0, |s| s.spent);
+    assert!((r.coins_after - (400_000.0 - spent)).abs() < 0.01);
+    assert_eq!(r.placed, sol.blueprint.items.len());
+
+    // the game reads it back as the plan: same buildings, coins and levels
+    let w = save::read_save(&path).unwrap();
+    let st2 = save::player_state(&d, &w);
+    assert_eq!(st2.levels, sol.state(&st).levels);
+    assert!((w.coins - r.coins_after).abs() < 0.01);
+    let bp = save::blueprint(&d, &w);
+    assert_eq!(bp.items.len(), sol.blueprint.items.len());
+    for (a, b) in bp.items.iter().zip(&sol.blueprint.items) {
+        assert_eq!((&a.def, a.x, a.z, a.rot & 3), (&b.def, b.x, b.z, b.rot & 3));
+        assert_eq!(a.setting, b.first_setting.unwrap_or(b.setting));
+    }
+    // everything else is untouched, byte for byte
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains(r#""pieces":[{"type":"x","position":{"x":1.5,"y":2.25,"z":0.1}}]"#));
+    assert!(text.ends_with(r#""factorySoldCoins":12.5}"#));
+    // the planned factory, read back from the save, earns what the plan said
+    let (ev, notes) = solver::analyze_blueprint(&d, &st2, &bp, &o).unwrap();
+    assert!(notes.is_empty(), "{notes:?}");
+    assert!((ev.income - sol.eval.income).abs() / sol.eval.income < 0.02);
+
+    // undo puts the original back
+    write::restore_latest(&path).unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
+    std::fs::remove_dir_all(&dir).ok();
 }

@@ -34,17 +34,18 @@
 
 **Lost Bitcoin Factory Planner** designs the best factory you can build *right now* in
 [Lost Bitcoin](https://store.steampowered.com/search/?term=Lost%20Bitcoin). It reads your save,
-works out which buildings and upgrades you have, then lays out cranes, machines, belts,
-splitters and sorters on your deck. Every candidate is measured with an exact port of the
-game's own factory simulation, and you get the measured coins per minute, the build cost and
-the reason for every choice.
+works out which buildings and upgrades you have, decides which upgrades are worth buying with
+your coins, then lays out cranes, machines, belts, splitters and sorters on your deck. Every
+candidate is measured with an exact port of the game's own factory simulation, and you get the
+measured coins per minute, the build cost and the reason for every choice. One click writes
+the finished factory into your save.
 
 It never shows you anything you haven't reached yet.
 
 > [!NOTE]
 > This is an independent fan project. It is not affiliated with or endorsed by the developer
-> or publisher of Lost Bitcoin. It only **reads** your save file and never touches the game's
-> install folder.
+> or publisher of Lost Bitcoin. It never touches the game's install folder, and it only writes
+> to your save when you press **Write to save** (after backing it up).
 
 ## Highlights
 
@@ -89,6 +90,16 @@ It never shows you anything you haven't reached yet.
       A guide tab for your progress: product chains and values, print and assembly recipes, refinery output, find rates and vault capacity, and the forge's current needs. Only what you have unlocked.
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <h3>Buys upgrades with you</h3>
+      Coins spent on an upgrade are coins not spent on machines. The planner tries the next levels of your upgrades and buys the ones that leave a better factory for the same coins, then shows a roadmap of what to save for next.
+    </td>
+    <td valign="top">
+      <h3>Builds it for you</h3>
+      <b>Write to save</b> tears down your factory (with the full refund, as in the game), buys the planned upgrades and places the new layout with every setting and drone. Close the game, write, load. <b>Undo last write</b> puts the old save back.
+    </td>
+  </tr>
 </table>
 
 ## Download
@@ -113,8 +124,12 @@ Requirements: Windows 10 or 11 (x64) with OpenGL 2+ graphics.
    deck, with the measured income on the right.
 4. Press **Simulate current** to measure the factory you have built. The plan then shows how
    much it gains over your current factory and how long the rebuild takes to pay for itself.
-5. Rebuild it in the game from the blueprint. Hover any building for its position, facing,
-   settings and load. *Copy ASCII diagram* and *Export JSON* give you text versions.
+5. Build it. Either close the game and press **Write to save** (the planner refunds your old
+   buildings, buys the upgrades under *Buy first* and places the whole factory, then you load
+   the save), or rebuild it by hand from the blueprint: hover any building for its position,
+   facing, settings and load. *Copy ASCII diagram* and *Export JSON* give you text versions.
+6. Let it run a few minutes and save. Loading that save again gives the planner the drone and
+   crane rates your yard really delivers.
 
 No save at hand? Set your upgrade levels by hand on the left. *Progress file* saves and
 loads them as JSON.
@@ -141,6 +156,27 @@ loads them as JSON.
 | **Drone flight / pickup depth** | how far your drones fly for a load and how deep the scrap lies there (used when the save has no measured drone rate) |
 | **Refinery: Suggest** | the planner picks the number of refineries: it adds them one at a time while your drums last and the simulated factory gets better. Untick it to set the number yourself. |
 | **Drums per hour** | full drums you can bring to the refineries. Unticked, it is calculated from your upgrades. |
+| **Buy upgrades when they pay** | spends part of the budget on upgrade levels when that gives a better factory than spending it all on buildings. Only levels of upgrades you can see, and only ones that change numbers (speeds, loads, counts, room), never ones that unlock something new. Untick to spend everything on buildings (`--no-upgrades`). |
+| **Roadmap** | with *Max coins*: the next upgrades and factory sizes to save for, in order, with how long each takes at your income. |
+</details>
+
+<details>
+<summary><b>Writing the plan into your save</b></summary>
+<br>
+
+**Write to save** does what you would do by hand, in one step:
+
+1. checks that Lost Bitcoin is closed (the game would overwrite the file at its next autosave)
+   and that no vault you are tearing down still holds finds;
+2. copies the save to `save.json.before-planner-<time>` next to it;
+3. demolishes the old buildings for their full price, buys the upgrade levels under *Buy first*
+   at the game's prices, and places the new buildings, each paid at its price;
+4. sets every crane's filter and drones, sorter directions and machine jobs;
+5. reads the new file back and only then replaces the save. Everything else in the file
+   (the yard, your inventory, stats) stays exactly as the game wrote it.
+
+**Undo last write** restores the newest backup. With Steam Cloud on, Steam may ask which copy
+to keep the next time the game starts: pick the local one.
 </details>
 
 ## Spoiler protection
@@ -184,9 +220,17 @@ the name of anything hidden appears anywhere in the output.
 
 ### Accuracy
 
-Fed with the crane and drone rates the game measured, the simulation closely matches the
-coins per minute the game shows for an existing factory. What the planner cannot know in
-advance:
+Two factories written by the planner were run in the game and compared:
+
+| Factory | Game | Planner, with the rates the game measured |
+|---|---|---|
+| 6 filtered cranes, 7 drones, metal lines | 81,996 /min | 82,426 /min |
+| 6 unfiltered cranes, 7 drones, sorted lines | 64,522 /min | 63,058 /min |
+
+The same runs calibrated the drone flight model: real flights take about 1.75 times the
+straight climb, cruise and descent (detours around cranes and hooks, speeding up and slowing
+down). With that, the planner predicted 81,481 /min for the first factory from the save alone,
+before it was built. What the planner cannot know in advance:
 
 - **What lies in the yard.** Unfiltered cranes take metal, plastic and the rest in turn, as in
   the game. Drones pick whatever lies near their crane, so their category mix and rate come
@@ -223,6 +267,12 @@ lost_bitcoin_planner.exe --cli --auto-save --objective finds --vault-hours 8 --n
 # print the guide for your progress
 lost_bitcoin_planner.exe --cli --auto-save --guide
 
+# plan, buy the upgrades that pay and build it all in the save (close the game first)
+lost_bitcoin_planner.exe --cli --auto-save --write-save
+
+# changed your mind: put the old save back
+lost_bitcoin_planner.exe --cli --auto-save --restore-backup
+
 # open the GUI and solve right away, without the "Available to Unlock" section
 lost_bitcoin_planner.exe --auto-save --solve --hide-available
 ```
@@ -243,8 +293,11 @@ lost_bitcoin_planner.exe --auto-save --solve --hide-available
 | `--forge` | feed the tool forge's current stage (always on with `--objective forge`) |
 | `--refineries <n\|auto>` / `--refinery-mode auto\|granulate\|fuel` | refineries to run (default `auto`: suggest a number) and what they make |
 | `--drums-per-hour <n>` | full drums you can bring to refineries (default: calculated from your upgrades) |
-| `--drone-distance <m>` / `--drone-depth <m>` | how far drones fly for a load (default 10) and how far below ground it lies (default 2) |
+| `--drone-distance <m>` / `--drone-depth <m>` | how far drones fly for a load (default 10) and how far below ground it lies (default 2); flights take 1.75 times the straight path, as measured in the game |
 | `--guide` | print the guide for your progress and exit |
+| `--no-upgrades` | spend the whole budget on buildings, buy no upgrades |
+| `--write-save` | write the plan into the save (game closed; backed up first) |
+| `--restore-backup` | put back the save as it was before the last `--write-save` |
 | `--budget <coins>` / `--no-budget` | budget; default with a save is coins + refund |
 | `--machines <n>` | maximum number of processing machines |
 | `--cranes <n>` | use exactly this many cranes |
@@ -290,6 +343,14 @@ available, then load your save again.
   the measured rates are current.
 - Still off? Open a [bug report](https://github.com/JannickDEV/lost-bitcoin-planner/issues/new?template=bug_report.yml)
   with both numbers and your save attached.
+</details>
+
+<details>
+<summary><b>"Lost Bitcoin is running" when writing the save</b></summary>
+<br>
+
+Quit the game to the desktop first. While it runs, it saves every two minutes and would
+overwrite what the planner wrote.
 </details>
 
 <details>

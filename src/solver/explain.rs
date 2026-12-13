@@ -582,3 +582,72 @@ pub fn explain(
     }
     out
 }
+
+/// Lines about the upgrades bought before building.
+pub fn shopping(s: &super::shop::Shopping, building_cost: f64) -> Vec<String> {
+    let mut parts: Vec<(String, i32, i32, f64)> = Vec::new();
+    for p in &s.purchases {
+        match parts.iter_mut().find(|(n, ..)| *n == p.name) {
+            Some(e) => {
+                e.2 = e.2.max(p.level);
+                e.3 += p.cost;
+            }
+            None => parts.push((p.name.clone(), p.level, p.level, p.cost)),
+        }
+    }
+    let list = parts
+        .iter()
+        .map(|(n, a, b, c)| {
+            if a == b {
+                format!("{n} level {b} ({c:.0})")
+            } else {
+                format!("{n} levels {a}-{b} ({c:.0})")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    vec![format!(
+        "Upgrades first: buy {list}, {:.0} in all, then build for {building_cost:.0}. Calculated {} {} instead of {} without the upgrades for the same coins.",
+        s.spent,
+        fmt_measure(s.after),
+        s.unit,
+        fmt_measure(s.before)
+    )]
+}
+
+fn fmt_measure(v: f64) -> String {
+    if v.abs() >= 100.0 {
+        format!("{v:.0}")
+    } else {
+        format!("{v:.2}")
+    }
+}
+
+/// One line per roadmap step.
+pub fn roadmap(steps: &[super::shop::RoadStep]) -> Vec<String> {
+    let mut t = 0.0;
+    steps
+        .iter()
+        .enumerate()
+        .map(|(i, r)| {
+            t += r.wait_seconds;
+            let what = match &r.purchase {
+                Some(p) if r.cost > p.cost + 0.5 => format!(
+                    "buy {} level {} ({:.0}) and grow the factory to {:.0}",
+                    p.name, p.level, p.cost, r.factory_budget
+                ),
+                Some(p) => format!("buy {} level {}", p.name, p.level),
+                None => format!("grow the factory to {:.0}", r.factory_budget),
+            };
+            format!(
+                "{}. Save {:.0} ({}, after {} in all), {what}: {:.0} coins/s ({:.1}k/min).",
+                i + 1,
+                r.cost,
+                fmt_secs(r.wait_seconds),
+                fmt_secs(t),
+                r.income,
+                r.income * 0.06
+            )
+        })
+        .collect()
+}

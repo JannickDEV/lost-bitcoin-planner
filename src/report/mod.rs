@@ -217,3 +217,43 @@ pub fn json(data: &GameData, sol: &Solution) -> String {
     };
     serde_json::to_string_pretty(&out).unwrap_or_default()
 }
+
+/// Lines describing what writing a plan into the save changed.
+pub fn write_report(r: &crate::save::write::WriteReport) -> Vec<String> {
+    let mut v = vec![format!(
+        "Save written: {}. Removed {} building(s){}, placed {} for {:.0}{}{}. Coins {:.0} -> {:.0}.",
+        r.path.display(),
+        r.removed,
+        if r.refund > 0.0 { format!(" (+{:.0} refund)", r.refund) } else { String::new() },
+        r.placed,
+        r.buildings_cost,
+        if r.kept > 0 { format!(", kept {} crane(s)", r.kept) } else { String::new() },
+        if r.upgrades_cost > 0.0 {
+            format!(
+                ", bought {} for {:.0}",
+                r.upgrades
+                    .iter()
+                    .map(|(n, a, b)| format!("{n} {a}->{b}"))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                r.upgrades_cost
+            )
+        } else {
+            String::new()
+        },
+        r.coins_before,
+        r.coins_after
+    )];
+    if r.drones_unparked > 0 {
+        v.push(format!(
+            "{} parked drone(s) were put back to work for the cranes.",
+            r.drones_unparked
+        ));
+    }
+    v.extend(r.notes.iter().cloned());
+    v.push(format!(
+        "Backup of the old save: {}. Start the game and load the save to see the new factory.",
+        r.backup.display()
+    ));
+    v
+}

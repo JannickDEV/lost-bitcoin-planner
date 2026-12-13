@@ -9,6 +9,7 @@ pub mod explain;
 pub mod goals;
 pub mod layout;
 pub mod plan;
+pub mod shop;
 pub mod validate;
 
 use crate::data::GameData;
@@ -33,6 +34,12 @@ pub struct Options {
     /// Also consider "Available to Unlock" upgrades (spoiler toggle).
     pub show_available: bool,
     pub layout_attempts: usize,
+    /// Plan upgrade purchases together with the factory (needs a budget).
+    #[serde(default)]
+    pub buy_upgrades: bool,
+    /// Work out what to save for next.
+    #[serde(default)]
+    pub roadmap: bool,
 }
 
 impl Default for Options {
@@ -46,6 +53,8 @@ impl Default for Options {
             upgrade_roi: true,
             show_available: true,
             layout_attempts: 48,
+            buy_upgrades: true,
+            roadmap: true,
         }
     }
 }
@@ -99,6 +108,24 @@ pub struct Solution {
     pub drones_total: i32,
     pub drone_rate: f64,
     pub drone_rate_measured: bool,
+    /// Upgrades to buy before building (their cost is not part of `cost`).
+    pub shopping: Option<shop::Shopping>,
+    /// Upgrade levels the plan was made for (after the purchases).
+    pub levels: std::collections::BTreeMap<String, i32>,
+    /// What to save for next (calculated).
+    pub roadmap: Vec<shop::RoadStep>,
+}
+
+impl Solution {
+    /// The progress the plan was made for: `st` with the planned upgrade purchases.
+    pub fn state(&self, st: &PlayerState) -> PlayerState {
+        let mut s = st.clone();
+        for (id, &l) in &self.levels {
+            let e = s.levels.entry(id.clone()).or_insert(0);
+            *e = (*e).max(l);
+        }
+        s
+    }
 }
 
 /// Score of a measured candidate (higher is better). Goals whose events are too rare to measure
@@ -475,7 +502,62 @@ fn suggest_refineries(
 /// Share of income another refinery must add to count (less is measurement noise).
 const MIN_GAIN: f64 = 0.002;
 
+/// Plans the factory, buying upgrades first when that leaves a better factory for the budget.
 pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solution, String> {
+    let bought = if opt.buy_upgrades {
+        shop::plan_purchases(data, st, opt)
+    } else {
+        None
+    };
+    let Some((st2, shopping)) = bought else {
+        let mut sol = solve_for(data, st, opt)?;
+        add_roadmap(data, st, opt, &mut sol);
+        return Ok(sol);
+    };
+    let mut o2 = opt.clone();
+    o2.constraints.budget = opt.constraints.budget.map(|b| b - shopping.spent);
+    let mut sol = match solve_for(data, &st2, &o2) {
+        Ok(s) => s,
+        Err(_) => return solve_for(data, st, opt),
+    };
+    // a small calculated gain may not survive the simulation: compare with not buying
+    let measured = |s: &Solution| match opt.constraints.objective {
+        Objective::Coins => Some(s.eval.income),
+        Objective::Scrap => Some(s.eval.scrap),
+        _ => None,
+    };
+    if shopping.after < shopping.before * 1.05 {
+        if let Ok(plain) = solve_for(data, st, opt) {
+            if let (Some(a), Some(b)) = (measured(&sol), measured(&plain)) {
+                if b >= a {
+                    let mut plain = plain;
+                    add_roadmap(data, st, opt, &mut plain);
+                    return Ok(plain);
+                }
+            }
+        }
+    }
+    sol.budget = opt.constraints.budget;
+    sol.explanation
+        .splice(0..0, explain::shopping(&shopping, sol.cost));
+    sol.shopping = Some(shopping);
+    add_roadmap(data, &st2, opt, &mut sol);
+    Ok(sol)
+}
+
+/// Roadmap from the plan's progress and factory budget (only with a budget).
+fn add_roadmap(data: &GameData, st: &PlayerState, opt: &Options, sol: &mut Solution) {
+    // the roadmap is about income
+    if !opt.roadmap || opt.constraints.objective != Objective::Coins {
+        return;
+    }
+    if let Some(b) = opt.constraints.budget {
+        let left = b - sol.shopping.as_ref().map_or(0.0, |s| s.spent);
+        sol.roadmap = shop::roadmap(data, st, opt, left);
+    }
+}
+
+fn solve_for(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solution, String> {
     let prog = Progression::new(data);
     let stats = prog.stats(st);
     if !prog.has_factory(&stats) {
@@ -571,6 +653,9 @@ pub fn solve(data: &GameData, st: &PlayerState, opt: &Options) -> Result<Solutio
         drones_total: ctx.rates.drones.total,
         drone_rate: ctx.rates.drones.per_drone,
         drone_rate_measured: ctx.rates.drones.measured,
+        shopping: None,
+        levels: st.levels.clone(),
+        roadmap: vec![],
     })
 }
 
